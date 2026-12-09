@@ -63,9 +63,9 @@ published: false
 
 エージェントは作業の最初に、プロジェクトに置いた指示書と skill を読み、規約と確認の手順を把握します。
 
-### CLAUDE.md (と AGENTS.md)
+### Claude Code ハーネス: CLAUDE.md / plugin / skill
 
-#### 書いていること
+#### CLAUDE.md (と AGENTS.md)
 
 各プロジェクトの CLAUDE.md にはだいたい次のことを書いています。
 
@@ -76,15 +76,9 @@ published: false
 
 `AGENTS.md` は `CLAUDE.md` への symlink にしていて、Codex など他のエージェントでも同じ指示が読まれるようにしています。
 
-#### 所感
-
-一番効果があったのは最後の「自作ライブラリなので本体を直す選択肢を検討しろ」でした。これを書く前は、LiminalPalette に機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていました。
-
-### unity-standards plugin: プロジェクト横断の skill
+#### unity-standards plugin
 
 @[card](https://github.com/void2610/unity-coding-standards/tree/main/plugins/unity-standards)
-
-#### 構成
 
 後述の unity-coding-standards リポジトリは Claude Code の plugin marketplace も兼ねていて、各プロジェクトの `.claude/settings.json` で有効化しています。
 
@@ -109,12 +103,7 @@ published: false
 
 `liminal-*` / `uloop-*` の skill 本体 (コマンドの叩き方) は各パッケージが同梱・配布し、plugin 側は「いつ・どう使うか」の**運用方針だけ**を持つ、という切り分けにしています。
 
-#### 所感
-
-以前は各プロジェクトの `.claude/skills/` にコピーしていて、直すたびに全プロジェクトへ配り直す必要がありました。plugin にしてからは 1 か所直せば済みます。
-`unity-automation-unblock` は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloop から応答が返ってこなくなる事故への対処をまとめています。
-
-### プロジェクト固有の skill
+#### プロジェクト固有の skill
 
 共通 plugin とは別に、プロジェクトに固有の skill も置いています。例えば、
 
@@ -125,6 +114,13 @@ published: false
 あたりです。
 
 <!-- TODO: mutation-test の所感があれば -->
+
+#### 所感
+
+一番効果があったのは最後の「自作ライブラリなので本体を直す選択肢を検討しろ」でした。これを書く前は、LiminalPalette に機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていました。
+
+以前は各プロジェクトの `.claude/skills/` にコピーしていて、直すたびに全プロジェクトへ配り直す必要がありました。plugin にしてからは 1 か所直せば済みます。
+`unity-automation-unblock` は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloop から応答が返ってこなくなる事故への対処をまとめています。
 
 ### okf-conventions: `Knowledge/` 知識ベース
 
