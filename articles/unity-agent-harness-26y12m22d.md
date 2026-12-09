@@ -49,7 +49,89 @@ published: false
 
 ここから先は、1 つずつ概要・使い方・所感を書きます。気になるものだけ読んでください。
 
-## 全プロジェクト共通のもの: テンプレートとサブモジュール
+## 指示書を読む
+
+エージェントは作業の最初に、プロジェクトに置いた指示書と skill を読み、規約と確認の手順を把握します。
+
+### CLAUDE.md (と AGENTS.md)
+
+#### 書いていること
+
+各プロジェクトの CLAUDE.md にはだいたい次のことを書いています。
+
+- 開発ワークフロー (後述の uloop の節に載せたもの)
+- アーキテクチャと asmdef の依存の向き
+- 設計原則 (View だけ MonoBehaviour、UI は Prefab で作る、乱数は専用のマネージャー経由 ...)
+- 自作ライブラリはオーナー自身が開発しているので、不足があればクライアント側で回避する前にライブラリ側の修正を検討すること
+
+`AGENTS.md` は `CLAUDE.md` への symlink にしていて、Codex など他のエージェントでも同じ指示が読まれるようにしています。
+
+#### 所感
+
+一番効果があったのは最後の「自作ライブラリなので本体を直す選択肢を検討しろ」でした。これを書く前は、LiminalPalette に機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていました。
+
+### unity-standards plugin: プロジェクト横断の skill
+
+#### 構成
+
+後述の unity-coding-standards リポジトリは Claude Code の plugin marketplace も兼ねていて、各プロジェクトの `.claude/settings.json` で有効化しています。
+
+```json
+{
+  "enabledPlugins": {
+    "unity-standards@void2610-unity": true
+  }
+}
+```
+
+中身の skill はこの 6 つです。
+
+| skill | 内容 |
+| --- | --- |
+| `unity-coding-standards` | アナライザーで強制している規約の説明 |
+| `liminal-palette-guide` | LiminalPalette をいつ・どう使うか。検証をシナリオとして残すルール |
+| `uloop-guide` | uloop をいつ・どう使うか。使ってはいけない uloop skill の一覧 |
+| `prefab-view` | UI の View を Prefab + `[SerializeField]` で作る手順 |
+| `unity-automation-unblock` | Unity のダイアログで自動操作が止まったとき、人間にクリックを頼まずコードで解消する方法 |
+| `submodule-workflow` | 自作ライブラリ (サブモジュール) を直すときの Git の手順 |
+
+`liminal-*` / `uloop-*` の skill 本体 (コマンドの叩き方) は各パッケージが同梱・配布し、plugin 側は「いつ・どう使うか」の**運用方針だけ**を持つ、という切り分けにしています。
+
+#### 所感
+
+以前は各プロジェクトの `.claude/skills/` にコピーしていて、直すたびに全プロジェクトへ配り直す必要がありました。plugin にしてからは 1 か所直せば済みます。
+`unity-automation-unblock` は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloop から応答が返ってこなくなる事故への対処をまとめています。
+
+### プロジェクト固有の skill
+
+共通 plugin とは別に、プロジェクトに固有の skill も置いています。例えば、
+
+- 自動プレイとバランス調整 (後述の LiminalPalette の節で書く「遊ぶ役」と「調整役」)
+- プロジェクトのテスト方針に沿って単体テストを書く skill
+- テスト対象のコードをわざと壊して、テストが検出できるかを確かめる mutation test の skill
+
+あたりです。
+
+<!-- TODO: mutation-test の所感があれば -->
+
+### okf-conventions: `Knowledge/` 知識ベース
+
+#### 概要
+
+`Knowledge/` ディレクトリに、調査結果・採用 / 見送りの判断・設計の Why を Markdown で溜めています。形式は OKF (Open Knowledge Format) で、その規約だけをサブモジュールで配り、中身は各プロジェクトのリポジトリにコミットする、という分け方です。
+
+#### 使い方
+
+CLAUDE.md には「調査の結論や設計上の Why は、指示を待たず `Knowledge/` に書く」と書いています。
+
+#### 所感
+
+長く続けているプロジェクトだと、開発ツールまわりのノートだけで 300 行を超え、「ブランチを切り替えたらエディタが応答しなくなる原因と対処」のような、エージェントが自分で引っかかり、自分で書き残したハマりどころが溜まっています。次のセッションのエージェントが同じ問題で止まらなくなるのが一番の価値です。
+ただし放っておくと冗長になるので、ときどき人間が読んで整理する必要があります。
+
+## コードを書く
+
+コードを書くときに使う、全プロジェクト共通のライブラリです。
 
 ### my-unity-template: 新規プロジェクトの初期化
 
@@ -125,54 +207,62 @@ public IEnumerable<ISettingBase> CreateSettings()
 
 設定画面は毎回ほぼ同じなのに、ないとリリースできない部品の代表です。ここを共通化しておくと、エージェントに頼むときも「項目を 1 つ足して、変更時にこれを呼んで」で済み、UI やセーブ処理に触らせずに終わります。
 
-### unity-coding-standards: 規約・CI・Claude Code plugin の配布元
+### arinn: フォーカスとゲームパッド操作
 
-@[card](https://github.com/void2610/unity-coding-standards)
+@[card](https://github.com/void2610/arinn)
 
-#### 概要
+個人的にはこの 1 年で作ったものの中で**一番の発明**だと思っているのがこれです。ナビゲーションの設定をコードで宣言的に書けるので、AI との相性もいいです。
 
-もともとはコーディング規約を配るためのリポジトリでしたが、いまは「全プロジェクト共通のもの」を何でも置く場所になっています。
+#### 背景
 
-- カスタム Roslyn アナライザー (10 ルール): `[SerializeField]` への防御的 null チェック禁止、C# の `event` 禁止 (R3 の `Subject<T>` を使う)、`StartCoroutine` 禁止、メンバー宣言順など
-- `run-format.sh`: アナライザー + `dotnet format` をまとめて流すスクリプト。CI では `--verify-no-changes`
-- reusable workflow: フォーマット検証・Unity テスト・WebGL ビルド・Steam デプロイ。各プロジェクトからは `uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main` で呼ぶだけ
-- Claude Code plugin (`unity-standards`): プロジェクト横断の skill をまとめたもの (後述)
+uGUI のゲームパッド / キーボード操作にはずっと悩まされてきました。
 
-アナライザーの作り方は別記事にしています。
+- 標準の Navigation は Selectable の位置関係から自動で計算されるので、ウィンドウを重ねると背面のボタンにフォーカスが抜けていく
+- ウィンドウを閉じるとフォーカスの行き先がなくなり、パッドで何も操作できなくなる
+- その場しのぎに `Navigation` を手で配線したり `SetSelectedGameObject` を書き足したりして、プロジェクトごとに毎回違うパッチが積み上がる
 
-@[card](https://zenn.dev/void2610/articles/csharp-analyzer-26y02m12d)
+#### 設計
 
-#### 所感
+arinn はこれを「その場で直す」のをやめて、先に**不変条件**を決めるところから作りました。
 
-AI Agent に規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにするのが一番確実でした。CLAUDE.md には「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA` の行が残っていないか全文を見ろ」とまで書いています (サマリだけ見て「OK です」と言われることが何度もあったため)。
-これは自分だけの感覚ではなく、OpenAI の「Harness engineering」でも「これらの制約は、カスタムリンター（もちろん Codex 生成です）と構造テストによって機械的に適用されます」と書かれていますし、Grok Bot チームの poteto (Lauren Tan) さんも、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することは AGENTS.md にルールを足すのではなく、lint ルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
+- フォーカスは借りたら返す (ウィンドウを開くときに預かり、閉じたら元の場所に返す)
+- 方向入力はいま開いている一番手前の画面の中だけで解決する
+- フォーカスは常にどこかにある
 
-[ハーネスエンジニアリング：エージェントファーストの世界における Codex の活用](https://openai.com/ja-JP/index/harness-engineering/)
-
-@[tweet](https://x.com/poteto/status/2121673563489140863)
-
-文字起こしはこちらにあります: [All Code Is Slop (Except Mine) — Transcript](https://sozai.app/transcript/all-code-is-slop-lauren-tan-spacexsi/)
-
-reusable workflow を `@main` 参照にしているので、直すとすぐに全プロジェクトの CI に反映されます。便利ですが、破壊的変更をすると全部同時に壊れるので、input は追加するだけにしています。
-
-### okf-conventions: `Knowledge/` 知識ベース
-
-#### 概要
-
-`Knowledge/` ディレクトリに、調査結果・採用 / 見送りの判断・設計の Why を Markdown で溜めています。形式は OKF (Open Knowledge Format) で、その規約だけをサブモジュールで配り、中身は各プロジェクトのリポジトリにコミットする、という分け方です。
-
-#### 使い方
-
-CLAUDE.md には「調査の結論や設計上の Why は、指示を待たず `Knowledge/` に書く」と書いています。
+この 3 つをライブラリが守ってくれるので、ゲーム側は「画面を開く・閉じる」を書くだけで済みます。仮想カーソルなどもここに入れています。名前は古ノルド語の「炉床」で、ラテン語の *focus* の元の意味 (炉、かまど) と同じです。
 
 #### 所感
 
-長く続けているプロジェクトだと、開発ツールまわりのノートだけで 300 行を超え、「ブランチを切り替えたらエディタが応答しなくなる原因と対処」のような、エージェントが自分で引っかかり、自分で書き残したハマりどころが溜まっています。次のセッションのエージェントが同じ問題で止まらなくなるのが一番の価値です。
-ただし放っておくと冗長になるので、ときどき人間が読んで整理する必要があります。
+入れてから、ゲームパッドで「フォーカスが迷子になる」系のバグをほとんど見なくなりました。毎回いちばん最後に回して、いちばん時間がかかっていた部分がまるごとなくなったので、体感の効果は検証系のツールと同じくらい大きいです。
+AI との関係でいうと、「重なって開く画面は必ず arinn の `WindowBase` で開閉する」を CLAUDE.md のルールにしておくだけで、エージェントが書いた UI もそのままゲームパッドで動くようになる、というおまけもあります。
 
-## 検証: AI が自分で動作確認するためのツール
+<!-- TODO: 実際に一番困ったエピソード (どのゲームでどう壊れたか) があれば足すと熱が伝わる -->
 
-ここがこの記事の中心です。「AI にコードを書かせる」のはもう普通になったので、ボトルネックは**書いたものが実際のゲームで動くかの確認**に移っています。そのためのツールを 4 つ使っています。
+### cinematic-effect: 演出をコードから宣言的に
+
+@[card](https://github.com/void2610/cinematic-effect)
+
+#### 概要
+
+フェード / フラッシュ / レターボックス / カメラシェイク / 放射ブラーなどの演出を、UniTask ベースのメソッドチェーンで書けるライブラリです。オーバーレイ Canvas や PostProcess Volume は初回再生時に自動生成されるので、シーンへの事前配置がいりません。
+
+#### 所感
+
+「事前配置不要」は AI Agent との相性を意識した設計で、シーンや Prefab をいじらずコードだけで演出を足せるので、エージェントに頼みやすくなりました。
+
+### novel-kit: ノベルパートの共通基盤
+
+@[card](https://github.com/void2610/novel-kit)
+
+#### 概要
+
+VContainer + VitalRouter.MRuby を前提にしたノベルゲームライブラリです。いくつかのプロジェクトやゲームジャム作品でそれぞれ書いていたノベル機能を 1 つにまとめている途中で、API はまだ流動的です。
+
+#### 所感
+
+<!-- TODO: 所感を書く -->
+
+## コンパイルする
 
 ### uLoopMCP (uloop): Unity Editor のリモコン
 
@@ -216,6 +306,25 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 [Unity CLI release notes](https://docs.unity.com/en-us/unity-cli/release-notes/2026/december)
 
 <!-- TODO: 公式 CLI への移行方針は自分の考えに合わせて調整する -->
+
+### hook: 長いコマンドを止める
+
+#### 仕組み
+
+Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマンド」を止めています。
+
+- ツールの timeout が 5 分を超えている
+- `uloop` / `run-format.sh` / `git push` などを `timeout` で包まずに呼んでいる
+
+のどちらかに当たると、エージェントに「直してからやり直せ」と返します。
+
+#### 所感
+
+返ってこないフォーマッタを 40 分近く待ち続けたことがあって入れました。CLAUDE.md に「timeout で包め」と書くだけでは守られなかったので、ここも「文章で頼むより機械で止める」です。
+
+## 動作を確かめてテストに残す
+
+ここがこの記事の中心です。「AI にコードを書かせる」のはもう普通になったので、ボトルネックは**書いたものが実際のゲームで動くかの確認**に移っています。そのためのツールを 3 つ使っています。
 
 ### LiminalPalette: ゲームが自分で公開する操作 / 観測 API
 
@@ -318,144 +427,39 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] =
 | UI を押す・UI の表示を確かめる | noema (`Ui/*` コマンド) |
 | テスト実行 | `liminal test` |
 
-## 機能ライブラリ
+## 規約違反を確かめる
 
-検証系ほど本題ではないので、ここは短めに書きます。
+### unity-coding-standards: 規約・CI・Claude Code plugin の配布元
 
-### arinn: フォーカスとゲームパッド操作
-
-@[card](https://github.com/void2610/arinn)
-
-個人的にはこの 1 年で作ったものの中で**一番の発明**だと思っているのがこれです。ナビゲーションの設定をコードで宣言的に書けるので、AI との相性もいいです。
-
-#### 背景
-
-uGUI のゲームパッド / キーボード操作にはずっと悩まされてきました。
-
-- 標準の Navigation は Selectable の位置関係から自動で計算されるので、ウィンドウを重ねると背面のボタンにフォーカスが抜けていく
-- ウィンドウを閉じるとフォーカスの行き先がなくなり、パッドで何も操作できなくなる
-- その場しのぎに `Navigation` を手で配線したり `SetSelectedGameObject` を書き足したりして、プロジェクトごとに毎回違うパッチが積み上がる
-
-#### 設計
-
-arinn はこれを「その場で直す」のをやめて、先に**不変条件**を決めるところから作りました。
-
-- フォーカスは借りたら返す (ウィンドウを開くときに預かり、閉じたら元の場所に返す)
-- 方向入力はいま開いている一番手前の画面の中だけで解決する
-- フォーカスは常にどこかにある
-
-この 3 つをライブラリが守ってくれるので、ゲーム側は「画面を開く・閉じる」を書くだけで済みます。仮想カーソルなどもここに入れています。名前は古ノルド語の「炉床」で、ラテン語の *focus* の元の意味 (炉、かまど) と同じです。
-
-#### 所感
-
-入れてから、ゲームパッドで「フォーカスが迷子になる」系のバグをほとんど見なくなりました。毎回いちばん最後に回して、いちばん時間がかかっていた部分がまるごとなくなったので、体感の効果は検証系のツールと同じくらい大きいです。
-AI との関係でいうと、「重なって開く画面は必ず arinn の `WindowBase` で開閉する」を CLAUDE.md のルールにしておくだけで、エージェントが書いた UI もそのままゲームパッドで動くようになる、というおまけもあります。
-
-<!-- TODO: 実際に一番困ったエピソード (どのゲームでどう壊れたか) があれば足すと熱が伝わる -->
-
-### cinematic-effect: 演出をコードから宣言的に
-
-@[card](https://github.com/void2610/cinematic-effect)
+@[card](https://github.com/void2610/unity-coding-standards)
 
 #### 概要
 
-フェード / フラッシュ / レターボックス / カメラシェイク / 放射ブラーなどの演出を、UniTask ベースのメソッドチェーンで書けるライブラリです。オーバーレイ Canvas や PostProcess Volume は初回再生時に自動生成されるので、シーンへの事前配置がいりません。
+もともとはコーディング規約を配るためのリポジトリでしたが、いまは「全プロジェクト共通のもの」を何でも置く場所になっています。
+
+- カスタム Roslyn アナライザー (10 ルール): `[SerializeField]` への防御的 null チェック禁止、C# の `event` 禁止 (R3 の `Subject<T>` を使う)、`StartCoroutine` 禁止、メンバー宣言順など
+- `run-format.sh`: アナライザー + `dotnet format` をまとめて流すスクリプト。CI では `--verify-no-changes`
+- reusable workflow: フォーマット検証・Unity テスト・WebGL ビルド・Steam デプロイ。各プロジェクトからは `uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main` で呼ぶだけ
+- Claude Code plugin (`unity-standards`): プロジェクト横断の skill をまとめたもの (前述)
+
+アナライザーの作り方は別記事にしています。
+
+@[card](https://zenn.dev/void2610/articles/csharp-analyzer-26y02m12d)
 
 #### 所感
 
-「事前配置不要」は AI Agent との相性を意識した設計で、シーンや Prefab をいじらずコードだけで演出を足せるので、エージェントに頼みやすくなりました。
+AI Agent に規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにするのが一番確実でした。CLAUDE.md には「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA` の行が残っていないか全文を見ろ」とまで書いています (サマリだけ見て「OK です」と言われることが何度もあったため)。
+これは自分だけの感覚ではなく、OpenAI の「Harness engineering」でも「これらの制約は、カスタムリンター（もちろん Codex 生成です）と構造テストによって機械的に適用されます」と書かれていますし、Grok Bot チームの poteto (Lauren Tan) さんも、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することは AGENTS.md にルールを足すのではなく、lint ルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
 
-### novel-kit: ノベルパートの共通基盤
+[ハーネスエンジニアリング：エージェントファーストの世界における Codex の活用](https://openai.com/ja-JP/index/harness-engineering/)
 
-@[card](https://github.com/void2610/novel-kit)
+@[tweet](https://x.com/poteto/status/2121673563489140863)
 
-#### 概要
+文字起こしはこちらにあります: [All Code Is Slop (Except Mine) — Transcript](https://sozai.app/transcript/all-code-is-slop-lauren-tan-spacexsi/)
 
-VContainer + VitalRouter.MRuby を前提にしたノベルゲームライブラリです。いくつかのプロジェクトやゲームジャム作品でそれぞれ書いていたノベル機能を 1 つにまとめている途中で、API はまだ流動的です。
+reusable workflow を `@main` 参照にしているので、直すとすぐに全プロジェクトの CI に反映されます。便利ですが、破壊的変更をすると全部同時に壊れるので、input は追加するだけにしています。
 
-#### 所感
-
-<!-- TODO: 所感を書く -->
-
-## エージェントハーネス
-
-ここまでのライブラリを、AI Agent が迷わず使えるようにするための「指示」の層です。
-
-### CLAUDE.md (と AGENTS.md)
-
-#### 書いていること
-
-各プロジェクトの CLAUDE.md にはだいたい次のことを書いています。
-
-- 開発ワークフロー (上に載せた 7 ステップ)
-- アーキテクチャと asmdef の依存の向き
-- 設計原則 (View だけ MonoBehaviour、UI は Prefab で作る、乱数は専用のマネージャー経由 ...)
-- 自作ライブラリはオーナー自身が開発しているので、不足があればクライアント側で回避する前にライブラリ側の修正を検討すること
-
-`AGENTS.md` は `CLAUDE.md` への symlink にしていて、Codex など他のエージェントでも同じ指示が読まれるようにしています。
-
-#### 所感
-
-一番効果があったのは最後の「自作ライブラリなので本体を直す選択肢を検討しろ」でした。これを書く前は、LiminalPalette に機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていました。
-
-### unity-standards plugin: プロジェクト横断の skill
-
-#### 構成
-
-unity-coding-standards リポジトリは Claude Code の plugin marketplace も兼ねていて、各プロジェクトの `.claude/settings.json` で有効化しています。
-
-```json
-{
-  "enabledPlugins": {
-    "unity-standards@void2610-unity": true
-  }
-}
-```
-
-中身の skill はこの 6 つです。
-
-| skill | 内容 |
-| --- | --- |
-| `unity-coding-standards` | アナライザーで強制している規約の説明 |
-| `liminal-palette-guide` | LiminalPalette をいつ・どう使うか。検証をシナリオとして残すルール |
-| `uloop-guide` | uloop をいつ・どう使うか。使ってはいけない uloop skill の一覧 |
-| `prefab-view` | UI の View を Prefab + `[SerializeField]` で作る手順 |
-| `unity-automation-unblock` | Unity のダイアログで自動操作が止まったとき、人間にクリックを頼まずコードで解消する方法 |
-| `submodule-workflow` | 自作ライブラリ (サブモジュール) を直すときの Git の手順 |
-
-`liminal-*` / `uloop-*` の skill 本体 (コマンドの叩き方) は各パッケージが同梱・配布し、plugin 側は「いつ・どう使うか」の**運用方針だけ**を持つ、という切り分けにしています。
-
-#### 所感
-
-以前は各プロジェクトの `.claude/skills/` にコピーしていて、直すたびに全プロジェクトへ配り直す必要がありました。plugin にしてからは 1 か所直せば済みます。
-`unity-automation-unblock` は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloop から応答が返ってこなくなる事故への対処をまとめています。
-
-### hook: 長いコマンドを止める
-
-#### 仕組み
-
-Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマンド」を止めています。
-
-- ツールの timeout が 5 分を超えている
-- `uloop` / `run-format.sh` / `git push` などを `timeout` で包まずに呼んでいる
-
-のどちらかに当たると、エージェントに「直してからやり直せ」と返します。
-
-#### 所感
-
-返ってこないフォーマッタを 40 分近く待ち続けたことがあって入れました。CLAUDE.md に「timeout で包め」と書くだけでは守られなかったので、ここも「文章で頼むより機械で止める」です。
-
-### プロジェクト固有の skill
-
-共通 plugin とは別に、プロジェクトに固有の skill も置いています。例えば、
-
-- 自動プレイとバランス調整 (上で書いた「遊ぶ役」と「調整役」)
-- プロジェクトのテスト方針に沿って単体テストを書く skill
-- テスト対象のコードをわざと壊して、テストが検出できるかを確かめる mutation test の skill
-
-あたりです。
-
-<!-- TODO: mutation-test の所感があれば -->
+## PR を出す
 
 ### Quartetto: 複数エージェントへの作業の割り振り
 
