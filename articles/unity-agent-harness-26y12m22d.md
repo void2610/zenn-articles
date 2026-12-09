@@ -6,7 +6,12 @@ topics: ["Unity", "ClaudeCode", "AI", "ゲーム開発", "Git"]
 published: false
 ---
 
-この記事は [unity1week Team-Up!! Advent Calendar 2026](https://adventar.org/calendars/13162) の 22 日目の記事です。
+こんにちは、void2610 です。
+
+この記事は [unity1week Team-Up!! Advent Calendar 2026](https://adventar.org/calendars/13162) の 22 日目の記事です。昨日の記事はシルバーサウンズさんでした。
+<!-- TODO: 21 日目の記事が公開されたらリンクを貼る -->
+
+今年のアドカレは 2 枠あり、同じ日の [2 枠目](https://adventar.org/calendars/13167) は幽霊文芸部員nonoko666 さんの「初めてUnityで1weekに参加した感想」です。そちらもぜひ読んでみてください。
 
 ## はじめに
 
