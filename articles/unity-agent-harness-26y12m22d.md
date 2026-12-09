@@ -44,12 +44,12 @@ UPM で入れると `Tools > Unity Template` メニューが生え、ボタン 1
 **所感**: Claude Code が出た頃に作り始めたものですが、いまは既存プロジェクトのリポジトリを渡して「これと同じ構成にして」と頼めばエージェントが勝手にやってくれるので、正直そこまで必須ではなくなってきました。
 それでも、パッケージだけでなくフォルダ構成・設定・サブモジュールまで含めた「プロジェクトの初期構成」を宣言的に管理できる点には、まだ価値があると思っています。
 
-### my-unity-utils / my-unity-settings — サブモジュール + symlink
+### my-unity-utils — 汎用スクリプト集
 
 @[card](https://github.com/void2610/my-unity-utils)
 
-汎用スクリプト集 (SE / BGM 管理、シード管理された乱数、カメラ、シーン遷移、拡張メソッド ...) と、ゲーム内設定画面のシステムです。
-どちらもリポジトリ直下に Git サブモジュールとして置き、`Assets/Scripts/` の下から symlink で参照しています。
+SE / BGM 管理、シード管理された乱数、カメラ、シーン遷移、拡張メソッド ... といった、どのゲームでも使う汎用スクリプト集です。
+リポジトリ直下に Git サブモジュールとして置き、`Assets/Scripts/` の下から symlink で参照しています (次の my-unity-settings も同じ置き方です)。
 
 ```text
 project/
@@ -67,6 +67,25 @@ UPM ではなくサブモジュールにしている理由は、**利用側プ�
 **所感**: AI Agent と組み合わせると、この「その場で直せる」がかなり効きます。
 CLAUDE.md に「汎用機能を書く前に my-unity-utils を grep しろ」「引数が足りなければクライアント側で回避せずライブラリを拡張しろ」と書いておくと、エージェントが勝手にライブラリを育ててくれます。
 一方で「ゲーム固有のものを汎用ライブラリに混ぜない」はレビューで見ないと崩れるので、そこは人間の仕事として残っています。
+
+### my-unity-settings — 設定画面のシステム
+
+@[card](https://github.com/void2610/my-unity-settings)
+
+ゲーム内の設定画面 (音量、画質、データ削除 ...) を作るためのライブラリです。R3 / VContainer 前提で、設定項目はスライダー・列挙・ボタン・bool の 4 種類。値は JSON で保存され、設定画面はゲームパッドでも操作できます。
+
+プロジェクトごとに違うのは「どんな項目があって、変わったら何をするか」だけなので、そこだけを `ISettingsDefinition` に書きます。
+
+```csharp
+public IEnumerable<ISettingBase> CreateSettings()
+{
+    yield return new SliderSetting(name: "BGM音量", desc: "BGMの音量を設定します",
+        defaultVal: 0.5f, min: 0f, max: 1f);
+    // ...
+}
+```
+
+**所感**: 設定画面は毎回ほぼ同じなのに、ないとリリースできない部品の代表です。ここを共通化しておくと、エージェントに頼むときも「項目を 1 つ足して、変更時にこれを呼んで」で済み、UI やセーブ処理に触らせずに終わります。
 
 ### unity-coding-standards — 規約・CI・Claude Code plugin の配布元
 
