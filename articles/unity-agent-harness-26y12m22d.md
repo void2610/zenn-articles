@@ -184,11 +184,14 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 #### 公式の Unity CLI との関係
 
-2026 年 7 月に Unity 公式の Unity CLI (Editor 側は `com.unity.pipeline`、まだ experimental) が出ました。コンパイル・EditMode / PlayMode テスト・C# の eval・`[CliCommand]` 属性でのコマンド追加・`unity mcp`・開発ビルドの Player への接続まで揃っていて、uloop とかなり重なります。
-一方で、uloop で多用しているスクリーンショットや Editor のコンソールログ取得は公式ドキュメントでは見当たらず、Unity 6 以降が前提でもあります。なので当面は uloop を使い続け、テスト実行のように公式 CLI で足りる部分から少しずつ寄せていくつもりです。
-`[CliCommand]` は LiminalPalette の `[LiminalCommand]` と発想がかなり近いので、LiminalPalette のコマンドを公式 CLI からも叩けるようにする、という方向もありそうだと考えています。
+2026 年 7 月に Unity 公式の Unity CLI が発表され、11 月に 1.0.0 が出ました (12 月 3 日時点の最新は 1.3.0)。Editor 側で動く Pipeline パッケージ (`com.unity.pipeline`) は、まだ experimental です。
+コマンドはかなり揃っていて、コンパイル、テスト実行、スクリーンショット、コンソールログの取得、Play モードの切り替え、C# の eval、`[CliCommand]` 属性でのコマンド追加、開発ビルドの Player への接続など、uloop で使っている機能のほとんどに対応するものがあります。公式ドキュメントには、MCP サーバーから Unity CLI へ移る手順のページもあります。
+機能の面では uloop とほぼ重なるようになったので、テスト実行やスクリーンショットのように置き換えやすいところから公式 CLI を試し、問題がなければ移していくつもりです。なお、公式 CLI は Unity 6 以降が前提です。
+`[CliCommand]` は LiminalPalette の `[LiminalCommand]` と発想がかなり近いので、LiminalPalette のコマンドを公式 CLI からも呼べるようにする、という方向もありそうだと考えています。
 
 [Meet the Unity CLI: manage Unity from your terminal](https://unity.com/blog/meet-the-unity-cli)
+
+[Unity CLI release notes](https://docs.unity.com/en-us/unity-cli/release-notes/2026/december)
 
 <!-- TODO: 公式 CLI への移行方針は自分の考えに合わせて調整する -->
 
