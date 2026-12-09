@@ -6,8 +6,7 @@ topics: ["Unity", "ClaudeCode", "AI", "ゲーム開発", "Git"]
 published: false
 ---
 
-<!-- TODO: アドベントカレンダー名・URL・日付 (12/22) を入れる -->
-この記事は [〇〇 Advent Calendar 2026](https://qiita.com/advent-calendar/2026/xxx) の 22 日目の記事です。
+この記事は [unity1week Team-Up!! Advent Calendar 2026](https://adventar.org/calendars/13162) の 22 日目の記事です。
 
 ## はじめに
 
@@ -520,4 +519,4 @@ reusable workflow を `@main` 参照にしているので、直すとすぐに�
 
 @[card](https://zenn.dev/void2610/articles/liminal-palette-26y07m20d)
 
-明日の記事は 〇〇 さんです。<!-- TODO -->
+明日の記事は maro さんです。
