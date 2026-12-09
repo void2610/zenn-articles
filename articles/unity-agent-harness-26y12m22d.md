@@ -12,47 +12,27 @@ published: false
 ## はじめに
 
 ここ 1 年ほど、Unity のゲーム開発をほぼ Claude Code などの AI Agent と一緒に進めています。
-その過程で、自作ライブラリ・サブモジュール・Claude Code の skill / plugin / hook・ブランチ運用などが少しずつ積み上がり、気づけば「Unity 開発用のエージェントハーネス」と呼べるくらいの構成になりました。
 
-この記事では、いま実際に開発している 3 つのプロジェクトで使っている道具を、
+この 1 年で、AI とゲーム開発の距離感はかなり変わりました。ざっくり言うと次のような変化です。
+
+- **1 年前**: AI はチャットでスクリプトを書いてくれる相手で、それを Unity に貼ってコンパイルし、動かして確かめるのは人間の仕事だった
+- **いま**: エージェントが自分で Unity Editor を操作し、コンパイル・ログ確認・テスト・スクリーンショットまでこなす。ゲームを実際に動かして「書いたものが動くか」を自分で確かめるところまで来た
+- **人間の仕事**: 1 つのセッションに張り付いてコードを書かせるより、複数のエージェントに作業を並列で配り、何を作るかを決め、レビューし、遊んで判断する方に寄ってきた
+
+コードを書く速さはもう問題ではなく、ボトルネックは**エージェントが自分で動作確認できるか**と、**ルールを守らせ続けられるか**に移った、というのが実感です。
+
+<!-- TODO: 1 年間の変化は自分の実感に合わせて調整する -->
+
+その過程で、自作ライブラリ・サブモジュール・Claude Code の skill / plugin / hook などが少しずつ積み上がり、気づけば「Unity 開発用のエージェントハーネス」と呼べるくらいの構成になりました。
+
+この記事では、いま並行して開発している 3 つの Unity プロジェクトに共通して入れている道具を、
 
 - どういう名前で
 - どうやって導入していて
-- 何に使っているか
+- どんなふうに、どれくらい使っているか
 - 使ってみてどうか (所感)
 
-の形で、1 つずつ短く紹介します。1 つ 1 つを深掘りするというより、「全体としてこう組んでいる」というカタログ的な記事です。
-
-対象にしたのは次の 3 プロジェクトです。
-
-| プロジェクト | ジャンル | 規模感 |
-| --- | --- | --- |
-| 庭小人の庭 | アイソメトリックのタクティクス + デッキ構築ローグライク | 一番大きい。EditMode テスト 500 件超 |
-| カラリコ (Color Recollection) | ノベル + パズル | WebGL / Steam |
-| particle-culture (仮) | 2D の粒子生命を品種改良する cozy ゲーム | GPU シミュレーション中心。新しめ |
-
-## 全体像
-
-先に全体の地図を置いておきます。
-
-| 層 | 名前 | 導入方法 | 一言で |
-| --- | --- | --- | --- |
-| 土台 | my-unity-template | UPM | 新規プロジェクトのワンクリック初期化 |
-| 土台 | my-unity-utils | Git サブモジュール + symlink | 汎用スクリプト集 |
-| 土台 | my-unity-settings | Git サブモジュール + symlink | ゲーム内設定画面 |
-| 規約 | unity-coding-standards | Git サブモジュール | Roslyn アナライザー + CI + Claude Code plugin |
-| 知識 | okf-conventions | Git サブモジュール | `Knowledge/` 知識ベースの規約 |
-| 検証 | uLoopMCP (uloop) | UPM | AI から Unity Editor を操作する |
-| 検証 | **LiminalPalette** | UPM | ゲームが公開するデバッグコマンド / E2E シナリオ |
-| 検証 | liminal-cli | 単体バイナリ | LiminalPalette の CLI |
-| 検証 | noema | UPM | uGUI を「意味」で操作・観測する UI テスト |
-| 機能 | arinn | UPM | uGUI のフォーカス / ゲームパッド操作 |
-| 機能 | cinematic-effect | UPM | コードから宣言的に演出を再生 |
-| 機能 | novel-kit | UPM | ノベルパートの共通基盤 |
-| ハーネス | CLAUDE.md / skill / hook | リポジトリにコミット | エージェントへの作業ルール |
-| ハーネス | Quartetto | 別リポジトリ | 複数エージェントへの作業の割り振り |
-
-`my-unity-` で始まるものは古くからある「自分用の道具箱」、カタカナっぽい名前 (LiminalPalette / noema / arinn) は AI Agent と開発するようになってから作ったもの、とだいたい分かれています。
+の形で、1 つずつ短く紹介します。個々のゲームの話はせず、「全体としてこう組んでいる」というカタログ的な記事です。3 プロジェクトとも、ここで紹介するものはほぼ全部入っています。
 
 ## 土台: テンプレートとサブモジュール
 
@@ -68,14 +48,15 @@ UPM で入れると `Tools > Unity Template` メニューが生え、ボタン 1
 
 までやってくれます。入れるパッケージは `template-config.json` に並べてあるだけなので、使うライブラリが増えたらここに 1 行足します。
 
-**所感**: ゲームジャム (unity1week など) で 1 時間目から本題に入れるのが一番の効用です。逆に、既存プロジェクトの移行は対象外にしています (やろうとすると考えることが多すぎる)。
+**所感**: Claude Code が出た頃に作り始めたものですが、いまは既存プロジェクトのリポジトリを渡して「これと同じ構成にして」と頼めばエージェントが勝手にやってくれるので、正直そこまで必須ではなくなってきました。
+それでも、パッケージだけでなくフォルダ構成・設定・サブモジュールまで含めた「プロジェクトの初期構成」を宣言的に管理できる点には、まだ価値があると思っています。
 
 ### my-unity-utils / my-unity-settings — サブモジュール + symlink
 
 @[card](https://github.com/void2610/my-unity-utils)
 
-汎用スクリプト集 (`SeManager` / `BgmManager` / `RandomManager` / カメラ / シーン遷移 / 拡張メソッド ...) と、ゲーム内設定画面のシステムです。
-どちらもリポジトリ直下に Git サブモジュールとして置き、`Assets/Scripts/Utils` と `Assets/Scripts/SettingsSystem` から symlink で参照しています。
+汎用スクリプト集 (SE / BGM 管理、シード管理された乱数、カメラ、シーン遷移、拡張メソッド ...) と、ゲーム内設定画面のシステムです。
+どちらもリポジトリ直下に Git サブモジュールとして置き、`Assets/Scripts/` の下から symlink で参照しています。
 
 ```text
 project/
@@ -91,7 +72,7 @@ UPM ではなくサブモジュールにしている理由は、**利用側プ�
 @[card](https://zenn.dev/void2610/articles/git-submodule-26y02m12d)
 
 **所感**: AI Agent と組み合わせると、この「その場で直せる」がかなり効きます。
-CLAUDE.md に「汎用機能を書く前に `my-unity-utils` を grep しろ」「引数が足りなければクライアント側で回避せずライブラリを拡張しろ」と書いておくと、エージェントが勝手にライブラリを育ててくれます (`SeManager.PlaySeLoop` の `count` 引数などはこれで増えました)。
+CLAUDE.md に「汎用機能を書く前に my-unity-utils を grep しろ」「引数が足りなければクライアント側で回避せずライブラリを拡張しろ」と書いておくと、エージェントが勝手にライブラリを育ててくれます。
 一方で「ゲーム固有のものを汎用ライブラリに混ぜない」はレビューで見ないと崩れるので、そこは人間の仕事として残っています。
 
 ### unity-coding-standards — 規約・CI・Claude Code plugin の配布元
@@ -100,9 +81,9 @@ CLAUDE.md に「汎用機能を書く前に `my-unity-utils` を grep しろ」�
 
 もともとはコーディング規約を配るためのリポジトリでしたが、いまは「全プロジェクト共通のもの」を何でも置く場所になっています。
 
-- **カスタム Roslyn アナライザー** (`VUA1001`〜`VUA4001`): `[SerializeField]` への防御的 null チェック禁止、C# の `event` 禁止 (R3 の `Subject<T>` を使う)、`StartCoroutine` 禁止、メンバー宣言順など
+- **カスタム Roslyn アナライザー** (10 ルール): `[SerializeField]` への防御的 null チェック禁止、C# の `event` 禁止 (R3 の `Subject<T>` を使う)、`StartCoroutine` 禁止、メンバー宣言順など
 - **`run-format.sh`**: アナライザー + `dotnet format` をまとめて流すスクリプト。CI では `--verify-no-changes`
-- **reusable workflow**: フォーマット検証・Unity テスト (self-hosted の Mac ランナー)・WebGL ビルド・Steam デプロイ。各プロジェクトからは `uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main` で呼ぶだけ
+- **reusable workflow**: フォーマット検証・Unity テスト・WebGL ビルド・Steam デプロイ。各プロジェクトからは `uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main` で呼ぶだけ
 - **Claude Code plugin (`unity-standards`)**: プロジェクト横断の skill をまとめたもの (後述)
 
 アナライザーの作り方は別記事にしています。
@@ -110,6 +91,12 @@ CLAUDE.md に「汎用機能を書く前に `my-unity-utils` を grep しろ」�
 @[card](https://zenn.dev/void2610/articles/csharp-analyzer-26y02m12d)
 
 **所感**: AI Agent に規約を守らせるには、文章で頼むより**機械で落とす**のが一番確実でした。CLAUDE.md には「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA` の行が残っていないか全文を見ろ」とまで書いています (サマリだけ見て「OK です」と言われることが何度もあったため)。
+これは自分だけの感覚ではなく、OpenAI の「Harness engineering」でも「これらの制約は、カスタムリンター（もちろん Codex 生成です）と構造テストによって機械的に適用されます」と書かれていますし、xAI の poteto (Lauren Tan) さんも講演で「エージェントが同じミスをしたらリントルールにする」という話をしていました。
+
+[ハーネスエンジニアリング：エージェントファーストの世界における Codex の活用](https://openai.com/ja-JP/index/harness-engineering/)
+
+<!-- TODO: poteto さんの講演 (All Code Is Slop (Except Mine)) の動画リンクを入れる。内容は二次情報で確認したので、動画で言い回しを確かめる -->
+
 reusable workflow を `@main` 参照にしているので、直した瞬間に全プロジェクトの CI が変わります。便利ですが、破壊的変更をすると全部同時に壊れるので input は追加だけにしています。
 
 ### okf-conventions — `Knowledge/` 知識ベース
@@ -118,7 +105,7 @@ reusable workflow を `@main` 参照にしているので、直した瞬間に�
 
 CLAUDE.md には「調査の結論や設計上の Why は、指示を待たず `Knowledge/` に書く」と書いています。
 
-**所感**: particle-culture の `Knowledge/systems/dev-tooling.md` は 300 行を超えていて、「ブランチを切り替えたら uloop が返らなくなる原因と対処」「ドメインリロードを数十回重ねるとエディタが落ちる」のような、エージェントが自分で踏んで自分で書いたハマりどころの集積になっています。次のセッションのエージェントが同じ穴に落ちなくなるのが一番の価値です。
+**所感**: 長く続けているプロジェクトだと、開発ツールまわりのノートだけで 300 行を超え、「ブランチを切り替えたらエディタが応答しなくなる原因と対処」のような、エージェントが自分で踏んで自分で書いたハマりどころの集積になっています。次のセッションのエージェントが同じ穴に落ちなくなるのが一番の価値です。
 ただし放っておくと冗長に膨らむので、ときどき人間が読んで整理する必要があります。
 
 ## 検証: AI が自分で動作確認するための道具
@@ -131,7 +118,7 @@ CLAUDE.md には「調査の結論や設計上の Why は、指示を待たず `
 
 hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で、エージェントからコンパイル・ログ取得・シーン階層の取得・スクリーンショット・Play モード切替・Editor API の動的実行 (`execute-dynamic-code`) などができます。
 
-うちのプロジェクトの CLAUDE.md の開発ワークフローは、どれもだいたいこの形です。
+どのプロジェクトも、CLAUDE.md の開発ワークフローはだいたいこの形です。
 
 ```markdown
 1. コードを変更する
@@ -143,11 +130,19 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 7. 結果をユーザーに報告する
 ```
 
-**所感**: これが無いと始まらない、という位置づけです。特に `execute-dynamic-code` で Editor API を直接叩けるのが強力で、particle-culture ではシーンをコード (`SceneBuilder`) で生成しているので、シーン構成の変更もエージェントだけで完結します。
+**所感**: これが無いと始まらない、という位置づけです。特に `execute-dynamic-code` で Editor API を直接叩けるのが強力で、シーンや Prefab の構造変更も YAML を手で書き換えずに Unity に任せられます。
 一方で、使わないと決めている機能もあります。
 
 - `uloop run-tests`: 実行時間の上限があり、`EditorSettings` に差分も出るため、テストは後述の `liminal test` に寄せた
 - `simulate-mouse` / `record-input` 系でのゲーム動作確認: その場限りで消えてしまうので、ランタイムの確認は LiminalPalette に寄せた
+
+**公式の Unity CLI との関係**: 2026 年 7 月に Unity 公式の Unity CLI (Editor 側は `com.unity.pipeline`、まだ experimental) が出ました。コンパイル・EditMode / PlayMode テスト・C# の eval・`[CliCommand]` 属性でのコマンド追加・`unity mcp`・開発ビルドの Player への接続まで揃っていて、uloop とかなり重なります。
+一方で、uloop で多用しているスクリーンショットや Editor のコンソールログ取得は公式ドキュメントでは見当たらず、Unity 6 以降が前提でもあります。なので当面は uloop を使い続け、テスト実行のように公式 CLI で足りる部分から少しずつ寄せていくつもりです。
+`[CliCommand]` は LiminalPalette の `[LiminalCommand]` と発想がかなり近いので、LiminalPalette のコマンドを公式 CLI からも叩けるようにする、という方向もありそうだと考えています。
+
+[Meet the Unity CLI: manage Unity from your terminal](https://unity.com/blog/meet-the-unity-cli)
+
+<!-- TODO: 公式 CLI への移行方針は自分の考えに合わせて調整する -->
 
 ### LiminalPalette — ゲームが自分で公開する操作 / 観測 API
 
@@ -155,32 +150,27 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 自作のデバッグコンソール兼コマンド実行ライブラリです。`[LiminalCommand]` を付けたメソッドが、人間向けのコマンドパレット (`Cmd/Ctrl + K`) と AI 向けの HTTP API の両方から叩けるようになり、`[LiminalScenario]` でコマンド列 + assert を E2E テストとして残せます。
 
-ライブラリ自体の詳細は別記事にまとめたので、ここでは**実際どのくらい使っているか**だけ書きます。
+ライブラリ自体の詳細は別記事にまとめたので、ここでは**実際どんなふうに、どれくらい使っているか**だけ書きます。
 
 @[card](https://zenn.dev/void2610/articles/liminal-palette-26y07m20d)
 
-| プロジェクト | `[LiminalCommand]` | `[LiminalObservableField]` | シナリオ |
-| --- | --- | --- | --- |
-| 庭小人の庭 | 158 | 16 | 201 |
-| カラリコ | 171 | 6 | 136 |
-| particle-culture | 81 | 4 | 26 |
-
+規模感としては、1 プロジェクトあたりコマンドが 80〜170 個、シナリオが 30〜200 本くらいです。3 プロジェクト合計でコマンドは約 400 個、シナリオは約 360 本になりました。
 <!-- 数値は 2026-12-09 時点の main を grep したもの。公開前に取り直す -->
 
-使い方のパターンはプロジェクトごとに少しずつ違います。
+使い方はだいたい次の 3 パターンに分かれます。
 
-- **庭小人の庭**: `[LiminalScenario]` を継承した `[MainSceneScenario]` を作り、「MainScene をロード → ワールドマップに着くまで待つ → `Run/StartNew`」をシナリオ共通の前準備にしています。シナリオは PlayMode テストの薄いランナーから回り、CI でも走ります
-- **カラリコ**: ノベル + パズルなので、「Day1 の特定のステップへ飛ぶ → パズルを解く → 次の画面に進んだことを確かめる」のようなシナリオが中心です
-- **particle-culture**: `liminal run "Loop/*"` で基礎ループ (交配 → 子が生まれる → 系統が増える) の回帰を確認しています。シミュレーション自体の評価は別の計測ツールでやっていて、LiminalPalette はゲームの流れの確認に絞っています
+- **共通の前準備を属性にまとめる**: `[LiminalScenario]` を継承した独自属性を作り、「メインシーンをロード → 操作できる状態まで待つ → 新しいプレイを始める」をシナリオ共通の前準備にする。シナリオ本体は検証したいことだけを書けばよくなる
+- **ジャンプ用のコマンドを用意する**: 進行が長いゲームでは「特定の章・場面へ飛ぶ」コマンドを作っておき、シナリオはそこから始める。終盤のバグも数秒で再現できる
+- **コアループの回帰確認**: ゲームの中心のループ (選ぶ → 結果が出る → 状態が増える、など) を 1 本のシナリオにして、glob でまとめて回す
 
-さらに庭小人の庭では、`Agent/StartRun` / `Agent/Observe` / `Agent/Act` という**AI がゲームを 1 ラン遊ぶための API** を LiminalPalette のコマンドとして生やしています。
+さらに一歩進めて、**AI がゲームを 1 プレイ通して遊ぶための API** をコマンドとして生やしたプロジェクトもあります。「状態を文章で返す」「行動を 1 つ選んで次の判断点まで進める」の 2 つがあれば LLM が遊べるので、
 
-- `autoplay` skill: Claude が「初めて遊ぶ勝ちたいプレイヤー」として 1 ラン遊び、プレイメモを残す
-- `balance-iterate` skill: 別の Claude が「調整役」としてプレイメモと分析ログを読み、敵のステータスや配置を直して PR にする
+- 遊ぶ役の Claude が「初めて遊ぶプレイヤー」として 1 プレイしてプレイメモを残す
+- 調整役の Claude がプレイメモとログを読み、数値を直して PR にする
 
-「量はボット、質は LLM、判断は人」という分担で、まだ実験段階ですが、デバッグコマンドがそのままエージェント用のゲーム API になるのは LiminalPalette を作ってよかった点の 1 つです。
+という分担を skill にしています。まだ実験段階ですが、デバッグコマンドがそのままエージェント用のゲーム API になるのは LiminalPalette を作ってよかった点の 1 つです。
 
-**所感**: 3 プロジェクトとも「動作確認したらシナリオに落とす」というルールを CLAUDE.md に書いているので、エージェントに作業を任せるほどシナリオが増えていきます。運用の詳細はこちらの記事に書きました。
+**所感**: どのプロジェクトも「動作確認したらシナリオに落とす」というルールを CLAUDE.md に書いているので、エージェントに作業を任せるほどシナリオが増えていきます。運用の詳細はこちらの記事に書きました。
 
 @[card](https://zenn.dev/void2610/articles/unity-e2e-scenario-26y07m20d)
 
@@ -195,10 +185,10 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 LiminalPalette の HTTP API をラップした Rust 製のシングルバイナリです。Unity のメニュー `Tools > LiminalPalette > Install CLI...` から入ります。
 
 ```bash
-liminal exec "Game/Breed"                  # コマンドを 1 つ実行
-liminal --mode runtime run "Loop/*"         # シナリオを glob で一括実行
-liminal test editmode                       # Unity Test Runner を回して結果を待つ
-liminal test playmode --filter 'Battle.*'
+liminal exec "Player/Health/Set" value=50   # コマンドを 1 つ実行
+liminal run "Combat/*"                       # シナリオを glob で一括実行
+liminal test editmode                        # Unity Test Runner を回して結果を待つ
+liminal test playmode --filter 'Combat.*'
 ```
 
 **所感**: 地味に一番効いたのが `liminal test` でした。uloop のテスト実行は時間の上限があって PlayMode 全件が回し切れなかったのですが、`liminal test` はポーリング型なので分割せずに全件流せます。
@@ -212,26 +202,19 @@ uGUI の UI を、座標やピクセルではなく「role (Button / Textbox / .
 
 LiminalPalette が入っていると `Ui/Click` / `Ui/Text` / `Ui/Visible` などのコマンドが自動で生えるので、シナリオの中からそのまま使えます。
 
-カラリコのシナリオでは、クリックを「成功するまでポーリングする」ヘルパーにして使っています。フェードや演出の途中はクリックが失敗するので、**クリックの成功待ちがそのまま「入力が解禁されるまで待つ」を兼ねる**のがポイントです。
-
-```csharp:ScenarioFragments.cs (カラリコ)
-// 実 Raycast クリックを成功までポーリングする (フェード/演出中の失敗が入力解禁ゲートを兼ねる)
-public static ScenarioStep ClickStep(string id, string description, float timeoutSeconds = 8f) =>
-    ScenarioStep.AssertCommandEventually("Ui/Click", Args("id", id), $"clicked: {id}", timeoutSeconds, description);
-
-// ノベル本文中のキーワードリンクを実入力で押す (本文に表示されている語だけが押せる)
-public static ScenarioStep ClickNovelKeyword(string keywordId) =>
-    ScenarioStep.AssertCommandEventually("Ui/ClickLink", Args("id", "NovelView/bodyText", "linkId", $"kw:{keywordId}"),
-        $"clicked: NovelView/bodyText#kw:{keywordId}", 6f, $"本文キーワード {keywordId} 実クリック");
-```
+よく使っているのは、クリックを「成功するまでポーリングする」ヘルパーにする書き方です。フェードや演出の途中はクリックが失敗するので、**クリックの成功待ちがそのまま「入力が解禁されるまで待つ」を兼ねる**のがポイントです。
 
 ```csharp
-yield return ClickStep("HamburgerButtonView/menuButton", "☰ を実クリック");
-yield return ScenarioStep.AssertCommandEventually("Ui/Interactable", Args("id", "CharacterDetailView/backButton"), "true", 6f, "書類の操作解禁待ち");
+// 実 Raycast クリックを成功までポーリングする (演出中の失敗が入力解禁待ちを兼ねる)
+static ScenarioStep Click(string id, float timeoutSeconds = 8f) =>
+    ScenarioStep.AssertCommandEventually("Ui/Click", new() { ["id"] = id }, $"clicked: {id}", timeoutSeconds);
+
+yield return Click("TitleView/startButton");
+yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] = "MenuView/root" }, "true", 5f);
 ```
 
 **所感**: これを入れる前は、テストのためにエージェントが View に `public void ClickStartForDebug()` のような口をどんどん足してしまうのが悩みでした。
-今は CLAUDE.md に「UI の観測・操作のために View / Presenter へ public を足さない。読めなければ noema を拡張する」と書いていて、本番コードがテスト都合で汚れなくなりました。カラリコでは `Ui/*` の呼び出しがシナリオ中に 300 近くあります。
+今は CLAUDE.md に「UI の観測・操作のために View / Presenter へ public を足さない。読めなければ noema を拡張する」と書いていて、本番コードがテスト都合で汚れなくなりました。UI の多いプロジェクトでは、シナリオ中の `Ui/*` の呼び出しが 300 近くになっています。
 
 ### (補足) uloop と LiminalPalette と noema の住み分け
 
@@ -252,9 +235,26 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Interactable", Args("id", 
 
 @[card](https://github.com/void2610/arinn)
 
-uGUI のフォーカスとナビゲーションを管理するライブラリです。ウィンドウを開くときにフォーカスを預かり、閉じたら返す、方向入力はいま開いている画面の中だけで解決する、仮想カーソル、などを担当します。名前は古ノルド語の「炉床」で、ラテン語の *focus* の元の意味と同じです。
+AI とは直接関係ないのですが、個人的にはこの 1 年で作ったものの中で**一番の発明**だと思っているのがこれです。
 
-**所感**: Steam で出すとゲームパッド対応は避けられず、毎回プロジェクトごとに書いては壊していたのを、不変条件 (「フォーカスは借りたら返す」「フォーカスは常にどこかにある」など) を README に書いた上でライブラリに切り出しました。カラリコでは「重なって開く画面は必ず arinn の `WindowBase` で開閉する」をルールにしています。
+uGUI のゲームパッド / キーボード操作には、ずっと悩まされてきました。
+
+- 標準の Navigation は Selectable の位置関係から自動で計算されるので、ウィンドウを重ねると背面のボタンにフォーカスが抜けていく
+- ウィンドウを閉じるとフォーカスの行き先がなくなり、パッドで何も操作できなくなる
+- その場しのぎに `Navigation` を手で配線したり `SetSelectedGameObject` を書き足したりして、プロジェクトごとに毎回違うパッチが積み上がる
+
+arinn は、これを「その場で直す」のをやめて、先に**不変条件**を決めるところから作りました。
+
+- フォーカスは借りたら返す (ウィンドウを開くときに預かり、閉じたら元の場所に返す)
+- 方向入力は、いま開いている一番手前の画面の中だけで解決する
+- フォーカスは常にどこかにある
+
+この 3 つをライブラリが守ってくれるので、ゲーム側は「画面を開く・閉じる」を書くだけで済みます。仮想カーソルなどもここに入れています。名前は古ノルド語の「炉床」で、ラテン語の *focus* の元の意味 (炉、かまど) と同じです。
+
+**所感**: 入れてから、ゲームパッドで「フォーカスが迷子になる」系のバグをほとんど見なくなりました。毎回いちばん最後に回して、いちばん時間を溶かしていた部分がまるごと消えたので、体感の効果は検証系のツールと同じくらい大きいです。
+AI との関係でいうと、「重なって開く画面は必ず arinn の `WindowBase` で開閉する」を CLAUDE.md のルールにしておくだけで、エージェントが書いた UI もそのままゲームパッドで動くようになる、というおまけもあります。
+
+<!-- TODO: 実際に一番困ったエピソード (どのゲームでどう壊れたか) があれば足すと熱が伝わる -->
 
 ### cinematic-effect — 演出をコードから宣言的に
 
@@ -268,7 +268,7 @@ uGUI のフォーカスとナビゲーションを管理するライブラリで
 
 @[card](https://github.com/void2610/novel-kit)
 
-VContainer + VitalRouter.MRuby を前提にしたノベルゲームライブラリです。カラリコや過去のゲームジャム作品でそれぞれ書いていたノベル機能を 1 つにまとめている途中で、API はまだ流動的です。
+VContainer + VitalRouter.MRuby を前提にしたノベルゲームライブラリです。いくつかのプロジェクトやゲームジャム作品でそれぞれ書いていたノベル機能を 1 つにまとめている途中で、API はまだ流動的です。
 
 **所感**: <!-- TODO: 所感を書く -->
 
@@ -282,7 +282,7 @@ VContainer + VitalRouter.MRuby を前提にしたノベルゲームライブラ�
 
 - 開発ワークフロー (上に載せた 7 ステップ)
 - アーキテクチャと asmdef の依存の向き
-- 設計原則 (View だけ MonoBehaviour、UI は Prefab で作る、乱数は `RandomManager` 経由 ...)
+- 設計原則 (View だけ MonoBehaviour、UI は Prefab で作る、乱数は専用のマネージャー経由 ...)
 - 自作ライブラリはオーナー自身が開発しているので、不足があればクライアント側で回避する前にライブラリ側の修正を検討すること
 
 `AGENTS.md` は `CLAUDE.md` への symlink にしていて、Codex など他のエージェントでも同じ指示が読まれるようにしています。
@@ -310,7 +310,7 @@ unity-coding-standards リポジトリは Claude Code の plugin marketplace も
 | `uloop-guide` | uloop をいつ・どう使うか。使ってはいけない uloop skill の一覧 |
 | `prefab-view` | UI の View を Prefab + `[SerializeField]` で作る手順 |
 | `unity-automation-unblock` | Unity のダイアログで自動操作が止まったとき、人間にクリックを頼まずコードで解消する方法 |
-| `submodule-workflow` | 自作ライブラリを直すときの Git 運用 (後述) |
+| `submodule-workflow` | 自作ライブラリ (サブモジュール) を直すときの Git の手順 |
 
 `liminal-*` / `uloop-*` の skill 本体 (コマンドの叩き方) は各パッケージが同梱・配布し、plugin 側は「いつ・どう使うか」の**運用方針だけ**を持つ、という切り分けにしています。
 
@@ -319,7 +319,7 @@ unity-coding-standards リポジトリは Claude Code の plugin marketplace も
 
 ### hook — 長いコマンドを止める
 
-particle-culture では、Bash の実行前に走る PreToolUse hook で「5 分を超えうるコマンド」を止めています。
+Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマンド」を止めています。
 
 - ツールの timeout が 5 分を超えている
 - `uloop` / `run-format.sh` / `git push` などを `timeout` で包まずに呼んでいる
@@ -330,11 +330,11 @@ particle-culture では、Bash の実行前に走る PreToolUse hook で「5 分
 
 ### プロジェクト固有の skill
 
-共通 plugin とは別に、プロジェクトに固有の skill も置いています。庭小人の庭だと、
+共通 plugin とは別に、プロジェクトに固有の skill も置いています。例えば、
 
-- `autoplay` / `balance-iterate`: 上で書いた自動プレイとバランス調整
-- `generate-unit-test`: プロジェクトのテスト方針に沿って単体テストを書く
-- `mutation-test`: テスト対象のコードをわざと壊して、テストが検出できるかを確かめる
+- 自動プレイとバランス調整 (上で書いた「遊ぶ役」と「調整役」)
+- プロジェクトのテスト方針に沿って単体テストを書く skill
+- テスト対象のコードをわざと壊して、テストが検出できるかを確かめる mutation test の skill
 
 あたりです。
 
@@ -342,59 +342,42 @@ particle-culture では、Bash の実行前に走る PreToolUse hook で「5 分
 
 ### Quartetto — 複数エージェントへの作業の割り振り
 
-<!-- TODO: 非公開リポジトリなので、どこまで書くか判断する。書かないならこの節ごと削除 -->
+最近は、1 つの Claude Code セッションに張り付いて会話しながら作業するのではなく、**指揮役 (Conductor) の Claude に頼んで、複数の作業役 (Worker) に並列で作業を配ってもらう**形に移りつつあります。そのための仕組みを Quartetto という名前で自作しています (いまは非公開です)。
 
-最近は、1 つの Claude Code セッションと会話しながら作業するのではなく、**指揮役 (Conductor) の Claude に頼んで、複数の作業役 (Worker) に並列で作業を配ってもらう**形に移りつつあります。そのための仕組みを Quartetto という名前で自作しています。
+発想の柱は 3 つです。
 
-- 人間はスマホの画面 (Console) から Conductor とだけ話す
-- Conductor が依頼をタスクに分け、空いているマシン (Mac 2 台と Windows) の Worker に配る
-- Worker はタスクごとに `work/tsk_<ID>` ブランチを切って PR を出し、PR とタスクは Hub (Cloudflare Workers) が自動で結びつける
+- **マシンリソースと API リソースの抽象化**: どのマシンで動かすか、どのアカウントや API の枠を使うかを、人間が毎回考えなくていいようにする。タスクは空いているマシンの Worker に自動で配られる
+- **複数プロジェクトの一元管理**: 並行して進めている複数の Unity プロジェクトのタスク・PR・判断待ちを、1 か所でまとめて見られるようにする
+- **エージェントのマイクロマネジメントの委譲**: 「このファイルを読んで、次はこれをして」という細かい指示出しは Conductor に任せ、人間は「何をしたいか」を伝えることと判断だけに集中する
+
+使い方としては、
+
+- 人間はスマホの画面から Conductor とだけ話す
+- Conductor が依頼をタスクに分け、空いているマシンの Worker に配る
+- Worker はタスクごとに `work/tsk_<ID>` ブランチを切って PR を出し、PR とタスクは自動で結びつけられる
 - 人間に判断が要るものだけが「判断のカード」として画面に出てくる
+
+という流れです。
 
 **所感**: <!-- TODO: 所感を書く。例: Unity のエディタは 1 台で 1 プロジェクトしか開けないので、並列化の単位は「マシン × プロジェクト」になる、など -->
 
-## ブランチ運用
-
-### ブランチ名
-
-ブランチ名は prefix で種類を分けています。
-
-| prefix | 用途 |
-| --- | --- |
-| `feat/` `fix/` `refac/` `test/` `chore/` `ci/` `docs/` | 人間 or エージェントが切る通常の作業ブランチ |
-| `claude/` | Claude Code on the web (クラウドのセッション) が切ったブランチ |
-| `work/tsk_<ID>` | Quartetto の Worker が切ったブランチ |
-
-particle-culture のように見た目を何案も試す時期は、`look/eyes-front` / `look/eyes-head` のように案ごとにブランチを切って並べて比べることもあります。
-
-**所感**: ブランチ名を見るだけで「誰 (どの仕組み) が切ったか」が分かるのが便利です。
-Unity 特有の落とし穴として、ブランチを切り替えると開いているシーンがディスク上で書き換わり、Unity が確認ダイアログを出して uloop が返らなくなる、というのがあります。対処は上の `unity-automation-unblock` skill に入れてあります。
-
-### 自作ライブラリを直すときの Git 運用
-
-ライブラリとゲーム本体の 2 リポジトリにまたがる変更は、`submodule-workflow` skill で次のように決めています。
-
-1. ライブラリ側には PR を作らず、main に直接反映する
-2. レビュー対象の PR は**利用側プロジェクトに 1 本だけ**出す。中身は「サブモジュールのポインタ更新 (or `manifest.json` の `#<SHA>` 更新) + 利用側の追随変更」
-3. ポインタは必ず main 上のコミットを指す (ブランチ上の SHA を指すと、ブランチを消したときに宙に浮く)
-4. ポインタ更新のコミットに無関係なファイルを巻き込まない (`git add .` 禁止)
-
-理由は、ライブラリ単体ではコンパイルもテストもできず、レビューしても意味がないからです。**検証できる単位 = 利用側のポインタ更新 PR** と割り切っています。
-
-UPM の git パッケージも、`#<SHA>` でピン留めしているもの (cinematic-effect / arinn / novel-kit など) は manifest の SHA 更新を同じ扱いにしています。
-
-**所感**: エージェントに 2 リポジトリまたぎの変更を任せると、ライブラリ側と利用側の両方に PR を出して、どちらを先にマージするかで詰まることがよくありました。「PR は利用側に 1 本」と決めてからはほぼ迷わなくなりました。
-
 ## CI
 
-最後に CI です。どれも unity-coding-standards の reusable workflow を呼んでいます。
+最後に CI です。地味ですが、エージェントに任せる量が増えるほど大事になる部分だと思っています。
 
-- **Format**: `run-format.sh --verify-no-changes`
-- **Test**: self-hosted の Apple Silicon Mac ランナーで EditMode / PlayMode テスト。PlayMode には LiminalScenario を回すランナーが含まれるので、シナリオが CI でも回る
-- **PR Preview** (カラリコ): PR ごとに WebGL ビルドを作ってプレビュー URL を出す
-- **Steam Deploy**: タグや手動実行で Steam にアップロード
+エージェントの作業は最終的にすべて PR として届くので、**「CI が通っている」ことが人間がレビューを始める前提**になります。ローカルでエージェントに「確認しました」と言われても、CI が赤ければ見ません。
 
-**所感**: LiminalPalette の UI Toolkit のテストが graphics device を要求するので、`-nographics` を外せる self-hosted ランナーにしています。GitHub-hosted の Linux では回せないテストがある、というのは Unity ならではのつらさです。
+どのプロジェクトも unity-coding-standards の reusable workflow を呼んでいます。
+
+- **Format**: `run-format.sh --verify-no-changes`。アナライザーの規約違反もここで落ちる
+- **Test**: self-hosted の Mac ランナーで EditMode / PlayMode テスト。PlayMode には LiminalScenario を回すランナーが含まれるので、エージェントが増やしたシナリオがそのまま CI でも回る
+- **PR Preview**: WebGL で出すプロジェクトでは、PR ごとに WebGL ビルドを作ってプレビュー URL を出す。マージ前に実際に遊んで確かめられる
+- **Steam Deploy**: 手動実行で Steam にアップロード
+
+**所感**: 「検証の道具」「機械で止める規約」「エージェントが増やしたシナリオ」が、最後に全部ここに集まってくる、という位置づけです。CI が信用できるから、エージェントの PR を細かく読まずに済む部分が増えました。
+困っている点は Unity ならではで、LiminalPalette の UI Toolkit のテストが graphics device を要求するので `-nographics` を外せる self-hosted ランナーが必要になり、GitHub-hosted の Linux では回せないテストがあります。
+
+<!-- TODO: CI まわりで実際に助かったエピソードがあれば足す -->
 
 ## おわりに
 
