@@ -304,7 +304,7 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] =
 
 @[card](https://github.com/void2610/arinn)
 
-AI とは直接関係ないのですが、個人的にはこの 1 年で作ったものの中で**一番の発明**だと思っているのがこれです。
+個人的にはこの 1 年で作ったものの中で**一番の発明**だと思っているのがこれです。ナビゲーションの設定をコードで宣言的に書けるので、AI との相性もいいです。
 
 #### 背景
 
