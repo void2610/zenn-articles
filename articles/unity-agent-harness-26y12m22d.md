@@ -123,11 +123,13 @@ public IEnumerable<ISettingBase> CreateSettings()
 #### 所感
 
 AI Agent に規約を守らせるには、文章で頼むより**機械で落とす**のが一番確実でした。CLAUDE.md には「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA` の行が残っていないか全文を見ろ」とまで書いています (サマリだけ見て「OK です」と言われることが何度もあったため)。
-これは自分だけの感覚ではなく、OpenAI の「Harness engineering」でも「これらの制約は、カスタムリンター（もちろん Codex 生成です）と構造テストによって機械的に適用されます」と書かれていますし、xAI の poteto (Lauren Tan) さんも講演で「エージェントが同じミスをしたらリントルールにする」という話をしていました。
+これは自分だけの感覚ではなく、OpenAI の「Harness engineering」でも「これらの制約は、カスタムリンター（もちろん Codex 生成です）と構造テストによって機械的に適用されます」と書かれていますし、Grok Bot チームの poteto (Lauren Tan) さんも、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することは AGENTS.md にルールを足すのではなく、lint ルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
 
 [ハーネスエンジニアリング：エージェントファーストの世界における Codex の活用](https://openai.com/ja-JP/index/harness-engineering/)
 
-<!-- TODO: poteto さんの講演 (All Code Is Slop (Except Mine)) の動画リンクを入れる。内容は二次情報で確認したので、動画で言い回しを確かめる -->
+@[tweet](https://x.com/poteto/status/2121673563489140863)
+
+文字起こしはこちらにあります: [All Code Is Slop (Except Mine) — Transcript](https://sozai.app/transcript/all-code-is-slop-lauren-tan-spacexsi/)
 
 reusable workflow を `@main` 参照にしているので、直した瞬間に全プロジェクトの CI が変わります。便利ですが、破壊的変更をすると全部同時に壊れるので input は追加だけにしています。
 
