@@ -13,13 +13,13 @@ published: false
 
 ここ 1 年ほど、Unity のゲーム開発をほぼ Claude Code などの AI Agent と一緒に進めています。
 
-この 1 年で、AI とゲーム開発の距離感はかなり変わりました。ざっくり言うと次のような変化です。
+この 1 年で、AI とゲーム開発の距離感は次のように変わりました。
 
-- **1 年前**: AI はチャットでスクリプトを書いてくれる相手で、それを Unity に貼ってコンパイルし、動かして確かめるのは人間の仕事だった
-- **いま**: エージェントが自分で Unity Editor を操作し、コンパイル・ログ確認・テスト・スクリーンショットまでこなす。ゲームを実際に動かして「書いたものが動くか」を自分で確かめるところまで来た
-- **人間の仕事**: 1 つのセッションに張り付いてコードを書かせるより、複数のエージェントに作業を並列で配り、何を作るかを決め、レビューし、遊んで判断する方に寄ってきた
+- 1 年前: AI はチャットでスクリプトを書いてくれる相手で、それを Unity に貼ってコンパイルし、動かして確かめるのは人間の仕事だった
+- いま: エージェントが自分で Unity Editor を操作し、コンパイル・ログ確認・テスト・スクリーンショットまでこなす。ゲームを実際に動かして「書いたものが動くか」を自分で確かめるところまで来た
+- 人間の仕事: 1 つのセッションに張り付いてコードを書かせるより、複数のエージェントに作業を並列で配り、何を作るかを決め、レビューし、遊んで判断する方に寄ってきた
 
-コードを書く速さはもう問題ではなく、ボトルネックは**エージェントが自分で動作確認できるか**と、**ルールを守らせ続けられるか**に移った、というのが実感です。
+コードを書く速さはもう問題ではなく、ボトルネックはエージェントが自分で動作確認できるかと、ルールを守らせ続けられるかに移った、というのが実感です。
 
 <!-- TODO: 1 年間の変化は自分の実感に合わせて調整する -->
 
@@ -29,13 +29,13 @@ published: false
 
 ## 土台: テンプレートとサブモジュール
 
-### my-unity-template — 新規プロジェクトの初期化
+### my-unity-template: 新規プロジェクトの初期化
 
 @[card](https://github.com/void2610/my-unity-template)
 
 #### 概要
 
-UPM で入れると `Tools > Unity Template` メニューが生え、ボタン 1 つで
+UPM で入れると `Tools > Unity Template` メニューが追加され、ボタン 1 つで
 
 - よく使うパッケージ (R3 / UniTask / VContainer / LitMotion / uLoopMCP / LiminalPalette / noema など) の追加
 - フォルダ構成の作成
@@ -48,7 +48,7 @@ UPM で入れると `Tools > Unity Template` メニューが生え、ボタン 1
 Claude Code が出た頃に作り始めたものですが、いまは既存プロジェクトのリポジトリを渡して「これと同じ構成にして」と頼めばエージェントが勝手にやってくれるので、正直そこまで必須ではなくなってきました。
 それでも、パッケージだけでなくフォルダ構成・設定・サブモジュールまで含めた「プロジェクトの初期構成」を宣言的に管理できる点には、まだ価値があると思っています。
 
-### my-unity-utils — 汎用スクリプト集
+### my-unity-utils: 汎用スクリプト集
 
 @[card](https://github.com/void2610/my-unity-utils)
 
@@ -74,17 +74,17 @@ UPM ではなくサブモジュールにしている理由は、**利用側プ�
 
 #### 所感
 
-AI Agent と組み合わせると、この「その場で直せる」がかなり効きます。
-CLAUDE.md に「汎用機能を書く前に my-unity-utils を grep しろ」「引数が足りなければクライアント側で回避せずライブラリを拡張しろ」と書いておくと、エージェントが勝手にライブラリを育ててくれます。
+AI Agent と組み合わせると、この「その場で直せる」ことの利点がかなり大きくなります。
+CLAUDE.md に「汎用機能を書く前に my-unity-utils を grep しろ」「引数が足りなければクライアント側で回避せずライブラリを拡張しろ」と書いておくと、エージェントが勝手にライブラリへ機能を足していってくれます。
 一方で「ゲーム固有のものを汎用ライブラリに混ぜない」はレビューで見ないと崩れるので、そこは人間の仕事として残っています。
 
-### my-unity-settings — 設定画面のシステム
+### my-unity-settings: 設定画面のシステム
 
 @[card](https://github.com/void2610/my-unity-settings)
 
 #### 概要
 
-ゲーム内の設定画面 (音量、画質、データ削除 ...) を作るためのライブラリです。R3 / VContainer 前提で、設定項目はスライダー・列挙・ボタン・bool の 4 種類。値は JSON で保存され、設定画面はゲームパッドでも操作できます。
+ゲーム内の設定画面 (音量、画質、データ削除 ...) を作るためのライブラリです。R3 / VContainer 前提で、設定項目はスライダー・列挙・ボタン・bool の 4 種類です。値は JSON で保存され、設定画面はゲームパッドでも操作できます。
 
 #### 使い方
 
@@ -103,7 +103,7 @@ public IEnumerable<ISettingBase> CreateSettings()
 
 設定画面は毎回ほぼ同じなのに、ないとリリースできない部品の代表です。ここを共通化しておくと、エージェントに頼むときも「項目を 1 つ足して、変更時にこれを呼んで」で済み、UI やセーブ処理に触らせずに終わります。
 
-### unity-coding-standards — 規約・CI・Claude Code plugin の配布元
+### unity-coding-standards: 規約・CI・Claude Code plugin の配布元
 
 @[card](https://github.com/void2610/unity-coding-standards)
 
@@ -111,10 +111,10 @@ public IEnumerable<ISettingBase> CreateSettings()
 
 もともとはコーディング規約を配るためのリポジトリでしたが、いまは「全プロジェクト共通のもの」を何でも置く場所になっています。
 
-- **カスタム Roslyn アナライザー** (10 ルール): `[SerializeField]` への防御的 null チェック禁止、C# の `event` 禁止 (R3 の `Subject<T>` を使う)、`StartCoroutine` 禁止、メンバー宣言順など
-- **`run-format.sh`**: アナライザー + `dotnet format` をまとめて流すスクリプト。CI では `--verify-no-changes`
-- **reusable workflow**: フォーマット検証・Unity テスト・WebGL ビルド・Steam デプロイ。各プロジェクトからは `uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main` で呼ぶだけ
-- **Claude Code plugin (`unity-standards`)**: プロジェクト横断の skill をまとめたもの (後述)
+- カスタム Roslyn アナライザー (10 ルール): `[SerializeField]` への防御的 null チェック禁止、C# の `event` 禁止 (R3 の `Subject<T>` を使う)、`StartCoroutine` 禁止、メンバー宣言順など
+- `run-format.sh`: アナライザー + `dotnet format` をまとめて流すスクリプト。CI では `--verify-no-changes`
+- reusable workflow: フォーマット検証・Unity テスト・WebGL ビルド・Steam デプロイ。各プロジェクトからは `uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main` で呼ぶだけ
+- Claude Code plugin (`unity-standards`): プロジェクト横断の skill をまとめたもの (後述)
 
 アナライザーの作り方は別記事にしています。
 
@@ -122,7 +122,7 @@ public IEnumerable<ISettingBase> CreateSettings()
 
 #### 所感
 
-AI Agent に規約を守らせるには、文章で頼むより**機械で落とす**のが一番確実でした。CLAUDE.md には「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA` の行が残っていないか全文を見ろ」とまで書いています (サマリだけ見て「OK です」と言われることが何度もあったため)。
+AI Agent に規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにするのが一番確実でした。CLAUDE.md には「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA` の行が残っていないか全文を見ろ」とまで書いています (サマリだけ見て「OK です」と言われることが何度もあったため)。
 これは自分だけの感覚ではなく、OpenAI の「Harness engineering」でも「これらの制約は、カスタムリンター（もちろん Codex 生成です）と構造テストによって機械的に適用されます」と書かれていますし、Grok Bot チームの poteto (Lauren Tan) さんも、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することは AGENTS.md にルールを足すのではなく、lint ルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
 
 [ハーネスエンジニアリング：エージェントファーストの世界における Codex の活用](https://openai.com/ja-JP/index/harness-engineering/)
@@ -131,13 +131,13 @@ AI Agent に規約を守らせるには、文章で頼むより**機械で落と
 
 文字起こしはこちらにあります: [All Code Is Slop (Except Mine) — Transcript](https://sozai.app/transcript/all-code-is-slop-lauren-tan-spacexsi/)
 
-reusable workflow を `@main` 参照にしているので、直した瞬間に全プロジェクトの CI が変わります。便利ですが、破壊的変更をすると全部同時に壊れるので input は追加だけにしています。
+reusable workflow を `@main` 参照にしているので、直すとすぐに全プロジェクトの CI に反映されます。便利ですが、破壊的変更をすると全プロジェクトの CI が同時に動かなくなるので、input は追加するだけにしています。
 
-### okf-conventions — `Knowledge/` 知識ベース
+### okf-conventions: `Knowledge/` 知識ベース
 
 #### 概要
 
-`Knowledge/` ディレクトリに、調査結果・採用 / 見送りの判断・設計の Why を Markdown で溜めています。形式は OKF (Open Knowledge Format) で、その**規約だけ**をサブモジュールで配り、**中身は各プロジェクトのリポジトリにコミット**する、という分け方です。
+`Knowledge/` ディレクトリに、調査結果・採用 / 見送りの判断・設計の Why を Markdown で溜めています。形式は OKF (Open Knowledge Format) で、その規約だけをサブモジュールで配り、中身は各プロジェクトのリポジトリにコミットする、という分け方です。
 
 #### 使い方
 
@@ -145,14 +145,14 @@ CLAUDE.md には「調査の結論や設計上の Why は、指示を待たず `
 
 #### 所感
 
-長く続けているプロジェクトだと、開発ツールまわりのノートだけで 300 行を超え、「ブランチを切り替えたらエディタが応答しなくなる原因と対処」のような、エージェントが自分で踏んで自分で書いたハマりどころの集積になっています。次のセッションのエージェントが同じ穴に落ちなくなるのが一番の価値です。
-ただし放っておくと冗長に膨らむので、ときどき人間が読んで整理する必要があります。
+長く続けているプロジェクトだと、開発ツールまわりのノートだけで 300 行を超え、「ブランチを切り替えたらエディタが応答しなくなる原因と対処」のような、エージェントが自分で引っかかり、自分で書き残したハマりどころが溜まっています。次のセッションのエージェントが同じ問題で止まらなくなるのが一番の価値です。
+ただし放っておくと冗長になるので、ときどき人間が読んで整理する必要があります。
 
 ## 検証: AI が自分で動作確認するための道具
 
 ここがこの記事の中心です。「AI にコードを書かせる」のはもう普通になったので、ボトルネックは**書いたものが実際のゲームで動くかの確認**に移っています。そのための道具を 4 つ使っています。
 
-### uLoopMCP (uloop) — Unity Editor のリモコン
+### uLoopMCP (uloop): Unity Editor のリモコン
 
 @[card](https://github.com/hatayama/uLoopMCP)
 
@@ -162,7 +162,7 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 #### 使い方
 
-どのプロジェクトも、CLAUDE.md の開発ワークフローはだいたいこの形です。
+どのプロジェクトも CLAUDE.md の開発ワークフローはだいたいこの形です。
 
 ```markdown
 1. コードを変更する
@@ -192,7 +192,7 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 <!-- TODO: 公式 CLI への移行方針は自分の考えに合わせて調整する -->
 
-### LiminalPalette — ゲームが自分で公開する操作 / 観測 API
+### LiminalPalette: ゲームが自分で公開する操作 / 観測 API
 
 @[card](https://github.com/void2610/liminal-palette)
 
@@ -211,11 +211,11 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 使い方はだいたい次の 3 パターンに分かれます。
 
-- **共通の前準備を属性にまとめる**: `[LiminalScenario]` を継承した独自属性を作り、「メインシーンをロード → 操作できる状態まで待つ → 新しいプレイを始める」をシナリオ共通の前準備にする。シナリオ本体は検証したいことだけを書けばよくなる
-- **ジャンプ用のコマンドを用意する**: 進行が長いゲームでは「特定の章・場面へ飛ぶ」コマンドを作っておき、シナリオはそこから始める。終盤のバグも数秒で再現できる
-- **コアループの回帰確認**: ゲームの中心のループ (選ぶ → 結果が出る → 状態が増える、など) を 1 本のシナリオにして、glob でまとめて回す
+- 共通の前準備を属性にまとめる: `[LiminalScenario]` を継承した独自属性を作り、「メインシーンをロード → 操作できる状態まで待つ → 新しいプレイを始める」をシナリオ共通の前準備にする。シナリオ本体は検証したいことだけを書けばよくなる
+- ジャンプ用のコマンドを用意する: 進行が長いゲームでは「特定の章・場面へ飛ぶ」コマンドを作っておき、シナリオはそこから始める。終盤のバグも数秒で再現できる
+- コアループの回帰確認: ゲームの中心のループ (選ぶ → 結果が出る → 状態が増える、など) を 1 本のシナリオにして、glob でまとめて回す
 
-さらに一歩進めて、**AI がゲームを 1 プレイ通して遊ぶための API** をコマンドとして生やしたプロジェクトもあります。「状態を文章で返す」「行動を 1 つ選んで次の判断点まで進める」の 2 つがあれば LLM が遊べるので、
+さらに一歩進めて、**AI がゲームを 1 プレイ通して遊ぶための API** をコマンドとして追加したプロジェクトもあります。「状態を文章で返す」「行動を 1 つ選んで次の判断点まで進める」の 2 つがあれば LLM が遊べるので、
 
 - 遊ぶ役の Claude が「初めて遊ぶプレイヤー」として 1 プレイしてプレイメモを残す
 - 調整役の Claude がプレイメモとログを読み、数値を直して PR にする
@@ -224,7 +224,7 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 #### 所感
 
-どのプロジェクトも「動作確認したらシナリオに落とす」というルールを CLAUDE.md に書いているので、エージェントに作業を任せるほどシナリオが増えていきます。運用の詳細はこちらの記事に書きました。
+どのプロジェクトも「動作確認したらシナリオとして残す」というルールを CLAUDE.md に書いているので、エージェントに作業を任せるほどシナリオが増えていきます。運用の詳細はこちらの記事に書きました。
 
 @[card](https://zenn.dev/void2610/articles/unity-e2e-scenario-26y07m20d)
 
@@ -232,7 +232,7 @@ hatayama さんの uLoopMCP です。CLI (`uloop`) + Agent Skills の構成で�
 
 困っている点としては、コマンドが 150 を超えると名前の付け方 (`Game/` `State/` `Debug/` ...) がプロジェクトごとにぶれてくることです。命名規約をライブラリ側の skill に入れるか検討しています。
 
-### liminal-cli — LiminalPalette を叩く CLI
+### liminal-cli: LiminalPalette を叩く CLI
 
 @[card](https://github.com/void2610/liminal-cli)
 
@@ -251,10 +251,10 @@ liminal test playmode --filter 'Combat.*'
 
 #### 所感
 
-地味に一番効いたのが `liminal test` でした。uloop のテスト実行は時間の上限があって PlayMode 全件が回し切れなかったのですが、`liminal test` はポーリング型なので分割せずに全件流せます。
+目立たない機能ですが、一番効果が大きかったのは `liminal test` でした。uloop のテスト実行は時間の上限があって PlayMode 全件が回し切れなかったのですが、`liminal test` はポーリング型なので分割せずに全件流せます。
 もともとパッケージに Python 製の CLI を同梱していたのですが、手元の Python のバージョン違いで動かない事故があり、シングルバイナリに作り直しました。
 
-### noema — UI を「意味」で触るテストライブラリ
+### noema: UI を「意味」で触るテストライブラリ
 
 @[card](https://github.com/void2610/noema)
 
@@ -262,7 +262,7 @@ liminal test playmode --filter 'Combat.*'
 
 uGUI の UI を、座標やピクセルではなく「role (Button / Textbox / ...) と安定 ID」で観測・操作するライブラリです。ID は View の `[SerializeField]` フィールド名から自動で決まり (`TitleView/startButton` のような形)、クリックは EventSystem の実 Raycast を通すので、「ボタンが別の UI に隠れていて押せない」もテスト失敗として出ます。
 
-LiminalPalette が入っていると `Ui/Click` / `Ui/Text` / `Ui/Visible` などのコマンドが自動で生えるので、シナリオの中からそのまま使えます。
+LiminalPalette が入っていると `Ui/Click` / `Ui/Text` / `Ui/Visible` などのコマンドが自動で追加されるので、シナリオの中からそのまま使えます。
 
 #### 使い方
 
@@ -282,7 +282,7 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] =
 これを入れる前は、テストのためにエージェントが View に `public void ClickStartForDebug()` のような口をどんどん足してしまうのが悩みでした。
 今は CLAUDE.md に「UI の観測・操作のために View / Presenter へ public を足さない。読めなければ noema を拡張する」と書いていて、本番コードがテスト都合で汚れなくなりました。UI の多いプロジェクトでは、シナリオ中の `Ui/*` の呼び出しが 300 近くになっています。
 
-### (補足) uloop と LiminalPalette と noema の住み分け
+### uloop と LiminalPalette と noema の住み分け
 
 3 つとも「AI に Unity を触らせる道具」なので混ざりやすく、住み分けを skill に明文化しています。
 
@@ -295,9 +295,9 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] =
 
 ## 機能ライブラリ
 
-検証系ほど本題ではないので、ここは短めに。
+検証系ほど本題ではないので、ここは短めに書きます。
 
-### arinn — フォーカスとゲームパッド操作
+### arinn: フォーカスとゲームパッド操作
 
 @[card](https://github.com/void2610/arinn)
 
@@ -323,12 +323,12 @@ arinn は、これを「その場で直す」のをやめて、先に**不変条
 
 #### 所感
 
-入れてから、ゲームパッドで「フォーカスが迷子になる」系のバグをほとんど見なくなりました。毎回いちばん最後に回して、いちばん時間を溶かしていた部分がまるごと消えたので、体感の効果は検証系のツールと同じくらい大きいです。
+入れてから、ゲームパッドで「フォーカスが迷子になる」系のバグをほとんど見なくなりました。毎回いちばん最後に回して、いちばん時間がかかっていた部分がまるごとなくなったので、体感の効果は検証系のツールと同じくらい大きいです。
 AI との関係でいうと、「重なって開く画面は必ず arinn の `WindowBase` で開閉する」を CLAUDE.md のルールにしておくだけで、エージェントが書いた UI もそのままゲームパッドで動くようになる、というおまけもあります。
 
 <!-- TODO: 実際に一番困ったエピソード (どのゲームでどう壊れたか) があれば足すと熱が伝わる -->
 
-### cinematic-effect — 演出をコードから宣言的に
+### cinematic-effect: 演出をコードから宣言的に
 
 @[card](https://github.com/void2610/cinematic-effect)
 
@@ -340,7 +340,7 @@ AI との関係でいうと、「重なって開く画面は必ず arinn の `Wi
 
 「事前配置不要」は AI Agent との相性を意識した設計で、シーンや Prefab をいじらずコードだけで演出を足せるので、エージェントに頼みやすくなりました。
 
-### novel-kit — ノベルパートの共通基盤
+### novel-kit: ノベルパートの共通基盤
 
 @[card](https://github.com/void2610/novel-kit)
 
@@ -371,9 +371,9 @@ VContainer + VitalRouter.MRuby を前提にしたノベルゲームライブラ�
 
 #### 所感
 
-一番効いたのは最後の「自作ライブラリなので本体を直す選択肢を検討しろ」でした。これを書く前は、LiminalPalette に機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていました。
+一番効果があったのは最後の「自作ライブラリなので本体を直す選択肢を検討しろ」でした。これを書く前は、LiminalPalette に機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていました。
 
-### unity-standards plugin — プロジェクト横断の skill
+### unity-standards plugin: プロジェクト横断の skill
 
 #### 構成
 
@@ -403,9 +403,9 @@ unity-coding-standards リポジトリは Claude Code の plugin marketplace も
 #### 所感
 
 以前は各プロジェクトの `.claude/skills/` にコピーしていて、直すたびに全プロジェクトへ配り直す必要がありました。plugin にしてからは 1 か所直せば済みます。
-`unity-automation-unblock` は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloop が無言で返らなくなる事故への対処をまとめています。
+`unity-automation-unblock` は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloop から応答が返ってこなくなる事故への対処をまとめています。
 
-### hook — 長いコマンドを止める
+### hook: 長いコマンドを止める
 
 #### 仕組み
 
@@ -432,7 +432,7 @@ Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマ�
 
 <!-- TODO: mutation-test の所感があれば -->
 
-### Quartetto — 複数エージェントへの作業の割り振り
+### Quartetto: 複数エージェントへの作業の割り振り
 
 最近は、1 つの Claude Code セッションに張り付いて会話しながら作業するのではなく、**指揮役 (Conductor) の Claude に頼んで、複数の作業役 (Worker) に並列で作業を配ってもらう**形に移りつつあります。そのための仕組みを Quartetto という名前で自作しています (いまは非公開です)。
 
@@ -440,20 +440,18 @@ Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマ�
 
 発想の柱は 3 つです。
 
-- **マシンリソースと API リソースの抽象化**: どのマシンで動かすか、どのアカウントや API の枠を使うかを、人間が毎回考えなくていいようにする。タスクは空いているマシンの Worker に自動で配られる
-- **複数プロジェクトの一元管理**: 並行して進めている複数の Unity プロジェクトのタスク・PR・判断待ちを、1 か所でまとめて見られるようにする
-- **エージェントのマイクロマネジメントの委譲**: 「このファイルを読んで、次はこれをして」という細かい指示出しは Conductor に任せ、人間は「何をしたいか」を伝えることと判断だけに集中する
+- マシンリソースと API リソースの抽象化: どのマシンで動かすか、どのアカウントや API の枠を使うかを、人間が毎回考えなくていいようにする。タスクは空いているマシンの Worker に自動で配られる
+- 複数プロジェクトの一元管理: 並行して進めている複数の Unity プロジェクトのタスク・PR・判断待ちを、1 か所でまとめて見られるようにする
+- エージェントのマイクロマネジメントの委譲: 「このファイルを読んで、次はこれをして」という細かい指示出しは Conductor に任せ、人間は「何をしたいか」を伝えることと判断だけに集中する
 
 #### 使い方
 
-使い方としては、
+使うときの流れは次のとおりです。
 
 - 人間はスマホの画面から Conductor とだけ話す
 - Conductor が依頼をタスクに分け、空いているマシンの Worker に配る
 - Worker はタスクごとに `work/tsk_<ID>` ブランチを切って PR を出し、PR とタスクは自動で結びつけられる
 - 人間に判断が要るものだけが「判断のカード」として画面に出てくる
-
-という流れです。
 
 #### 所感
 
@@ -469,10 +467,10 @@ Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマ�
 
 どのプロジェクトも unity-coding-standards の reusable workflow を呼んでいます。
 
-- **Format**: `run-format.sh --verify-no-changes`。アナライザーの規約違反もここで落ちる
-- **Test**: self-hosted の Mac ランナーで EditMode / PlayMode テスト。PlayMode には LiminalScenario を回すランナーが含まれるので、エージェントが増やしたシナリオがそのまま CI でも回る
-- **PR Preview**: WebGL で出すプロジェクトでは、PR ごとに WebGL ビルドを作ってプレビュー URL を出す。マージ前に実際に遊んで確かめられる
-- **Steam Deploy**: 手動実行で Steam にアップロード
+- Format: `run-format.sh --verify-no-changes`。アナライザーの規約違反もここで失敗する
+- Test: self-hosted の Mac ランナーで EditMode / PlayMode テスト。PlayMode には LiminalScenario を回すランナーが含まれるので、エージェントが増やしたシナリオがそのまま CI でも回る
+- PR Preview: WebGL で出すプロジェクトでは、PR ごとに WebGL ビルドを作ってプレビュー URL を出す。マージ前に実際に遊んで確かめられる
+- Steam Deploy: 手動実行で Steam にアップロード
 
 #### 所感
 
@@ -483,11 +481,11 @@ Bash の実行前に走る PreToolUse hook で、「5 分を超えうるコマ�
 
 ## おわりに
 
-まとめると、AI Agent と Unity 開発をするうえで効いたのは次の 3 つでした。
+まとめると、AI Agent と Unity 開発をするうえで効果があったのは次の 3 つでした。
 
-1. **AI が自分で動作確認できる道具を用意する** (uloop / LiminalPalette / noema / liminal-cli)
-2. **規約は文章で頼むより機械で止める** (アナライザー / hook / CI)
-3. **共通のものは 1 か所に集めて配る** (サブモジュール / plugin / reusable workflow)
+1. AI が自分で動作確認できる道具を用意する (uloop / LiminalPalette / noema / liminal-cli)
+2. 規約は文章で頼むより機械で止める (アナライザー / hook / CI)
+3. 共通のものは 1 か所に集めて配る (サブモジュール / plugin / reusable workflow)
 
 特に 1 つ目の中心にある LiminalPalette については、設計思想や API を別記事で詳しく書いているので、よければあわせて読んでみてください。
 
