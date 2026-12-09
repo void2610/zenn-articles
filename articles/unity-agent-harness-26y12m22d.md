@@ -71,6 +71,8 @@ published: false
 
 ### unity-standards plugin: プロジェクト横断の skill
 
+@[card](https://github.com/void2610/unity-coding-standards/tree/main/plugins/unity-standards)
+
 #### 構成
 
 後述の unity-coding-standards リポジトリは Claude Code の plugin marketplace も兼ねていて、各プロジェクトの `.claude/settings.json` で有効化しています。
@@ -114,6 +116,8 @@ published: false
 <!-- TODO: mutation-test の所感があれば -->
 
 ### okf-conventions: `Knowledge/` 知識ベース
+
+@[card](https://github.com/void2610/okf-conventions)
 
 #### 概要
 
@@ -494,6 +498,8 @@ reusable workflow を `@main` 参照にしているので、直すとすぐに�
 #### ワークフロー
 
 どのプロジェクトも unity-coding-standards の reusable workflow を呼んでいます。
+
+@[card](https://github.com/void2610/unity-coding-standards/tree/main/.github/workflows)
 
 - Format: `run-format.sh --verify-no-changes`。アナライザーの規約違反もここで失敗する
 - Test: self-hosted の Mac ランナーで EditMode / PlayMode テスト。PlayMode には LiminalScenario を回すランナーが含まれるので、エージェントが増やしたシナリオがそのまま CI でも回る
