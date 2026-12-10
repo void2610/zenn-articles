@@ -3,7 +3,7 @@ title: "AIの動作確認がテスト資産になるUnity用コマンドパレ�
 emoji: "🎨"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["Unity", "csharp", "ClaudeCode", "AI", "testing"]
-published: false
+published: true
 ---
 
 ## はじめに
