@@ -201,6 +201,10 @@ liminal run "Title/*" --report out.xml  # シナリオを glob で一括実行 +
 liminal test playmode                   # Unity Test Runner を回して結果を待つ
 ```
 
+実際に `liminal test playmode` でシナリオを 2 本回すと、こんなふうにゲームが自動で動いてテストが通ります。
+
+![liminal test でシナリオを実行している様子](/images/unity-agent-harness-26y12m22d/liminal-test.gif)
+
 @[card](https://github.com/void2610/liminal-cli)
 
 :::details インストールされる 8 個の skill 一覧
