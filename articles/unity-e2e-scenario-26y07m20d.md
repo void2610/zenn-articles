@@ -167,7 +167,9 @@ public sealed class TitleScenariosE2ETests
 }
 ```
 
-`"Title/Scenario/"` プレフィックスのシナリオを足せば**自動で Test Runner に出現する**ので、テスト追加のたびにランナー側を触る必要がありません。エージェントは `liminal test playmode` でこれを回し、完了まで待って結果を受け取ります。カラーリコレクションでは Cinematic / Puzzle / Novel / Decision / Report / Title / Noema / Integration の 8 ファイルをこの形で置いています。
+`"Title/Scenario/"` プレフィックスのシナリオを足せば**自動で Test Runner に出現する**ので、テスト追加のたびにランナー側を触る必要がありません。エージェントは `liminal test playmode` でこれを回し、完了まで待って結果を受け取ります。
+
+![liminal test でシナリオを実行している様子](/images/unity-agent-harness-26y12m22d/liminal-test.gif)カラーリコレクションでは Cinematic / Puzzle / Novel / Decision / Report / Title / Noema / Integration の 8 ファイルをこの形で置いています。
 
 ## 決定性を保つためのパターン
 
