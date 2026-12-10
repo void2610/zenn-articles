@@ -386,6 +386,10 @@ liminal test editmode                        # Unity Test Runner を回して結
 liminal test playmode --filter 'Combat.*'
 ```
 
+実際に `liminal test playmode` でシナリオを 2 本回すと、こんなふうにゲームが自動で動いてテストが通ります。
+
+![liminal test でシナリオを実行している様子](/images/unity-agent-harness-26y12m22d/liminal-test.gif)
+
 #### 所感
 
 目立たない機能ですが、一番効果が大きかったのは `liminal test` でした。uloop のテスト実行は時間の上限があって PlayMode 全件が回し切れなかったのですが、`liminal test` はポーリング型なので分割せずに全件流せます。
