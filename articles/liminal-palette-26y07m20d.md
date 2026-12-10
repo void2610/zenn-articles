@@ -192,12 +192,13 @@ Tools > LiminalPalette > Install AI Skills...
 AI Agent との統合方法として MCP サーバーではなく「Agent Skills + CLI ツール」という構成を採っているのは、同じ構成をとっている [uLoopMCP](https://github.com/hatayama/uLoopMCP) の使用感の良さに影響を受けています。
 skill は「いつ・どう使うか」の知識だけを持ち、実際の操作は CLI に任せるこの構成は、MCP と違って常駐プロセスが不要で、skill の中身がただのテキストなのでプロジェクトごとのカスタマイズも容易です。
 
-その CLI 側として、HTTP API をラップする Rust 製シングルバイナリ **liminal-cli** も開発中です。
+その CLI 側として、HTTP API をラップする Rust 製シングルバイナリ **liminal-cli** を公開しています。Unity のメニュー `Tools > LiminalPalette > Install CLI...` から入れられます。
 トークンの読み込みやポートの特定を自動でやってくれるので、curl を直接組み立てるより人間にもスクリプトにも扱いやすくなります。
 
 ```bash
 liminal exec Player/Health/Set value=100
 liminal run "Title/*" --report out.xml  # シナリオを glob で一括実行 + JUnit XML 出力
+liminal test playmode                   # Unity Test Runner を回して結果を待つ
 ```
 
 @[card](https://github.com/void2610/liminal-cli)
@@ -225,7 +226,7 @@ LiminalPalette はこれを置き換えるものではなく、責務が異な�
 | | uLoopMCP | LiminalPalette |
 | --- | --- | --- |
 | 対象 | Unity Editor そのもの | ゲーム内ロジック |
-| 主な用途 | コンパイル確認 / テスト実行 / シーン階層取得 / Inspector 配線 / スクショ / Play モード切替 | コマンド実行 / 状態観測 / シナリオによる回帰テスト |
+| 主な用途 | コンパイル確認 / シーン階層取得 / Inspector 配線 / スクショ / Play モード切替 | コマンド実行 / 状態観測 / シナリオによる回帰テスト / テスト実行 (`liminal test`) |
 | 抽象度 | Editor API を直接叩く汎用操作 | ゲーム側が属性で公開した意味のある API |
 | 確認の残り方 | その場の操作で完結する | コマンド / シナリオとして資産になる |
 

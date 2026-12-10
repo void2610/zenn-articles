@@ -70,11 +70,11 @@ Claude Code が毎回同じ手順を踏むよう、`CLAUDE.md` に開発ワー�
 ## 開発ワークフロー
 
 1. コードを変更する
-2. `uloop-compile` (ForceRecompile=true) でコンパイル
-3. `uloop-get-logs` (LogType=Error) でコンパイルエラーがないことを確認
-4. ロジック変更があれば `uloop-run-tests` (EditMode / 必要なら PlayMode) を回す
-5. コードを編集した場合は、必ず `run-format.sh` を実行する
-6. ツール出力は末尾サマリだけで判断せず必ず全文を確認する
+2. `uloop compile` でコンパイルし、`uloop get-logs --log-type Error` でエラーが無いことを確認する
+3. ロジック変更があれば `liminal test editmode` (必要なら `liminal test playmode`) を回す
+4. `./unity-coding-standards/scripts/run-format.sh` を実行する
+5. 出力は末尾サマリだけで判断せず全文を確認する
+6. 見た目に関わる変更は Play 中に `uloop screenshot` で確認する
 7. 結果をユーザーに報告する
 ```
 
@@ -167,7 +167,7 @@ public sealed class TitleScenariosE2ETests
 }
 ```
 
-`"Title/Scenario/"` プレフィックスのシナリオを足せば**自動で Test Runner に出現する**ので、テスト追加のたびにランナー側を触る必要がありません。カラーリコレクションでは Cinematic / Puzzle / Novel / Decision / Report / Title / Noema / Integration の 8 ファイルをこの形で置いています。
+`"Title/Scenario/"` プレフィックスのシナリオを足せば**自動で Test Runner に出現する**ので、テスト追加のたびにランナー側を触る必要がありません。エージェントは `liminal test playmode` でこれを回し、完了まで待って結果を受け取ります。カラーリコレクションでは Cinematic / Puzzle / Novel / Decision / Report / Title / Noema / Integration の 8 ファイルをこの形で置いています。
 
 ## 決定性を保つためのパターン
 
@@ -186,16 +186,16 @@ Unity を AI Agent から操作するツールとしては [uLoopMCP](https://gi
 | | uLoopMCP | LiminalPalette |
 | --- | --- | --- |
 | 対象 | **Unity Editor そのもの** | **ゲーム内ロジック** |
-| 主な用途 | コンパイル確認 / テスト実行 / シーン階層取得 / Inspector ワイヤリング / スクリーンショット / Play モード切替 | コマンド実行 / 状態観測 / シナリオによる回帰テスト |
+| 主な用途 | コンパイル確認 / シーン階層取得 / Inspector ワイヤリング / スクリーンショット / Play モード切替 | コマンド実行 / 状態観測 / シナリオによる回帰テスト / テスト実行 (`liminal test`) |
 | 抽象度 | Editor API を直接叩く汎用操作 | ゲーム側が属性で公開した意味のある API |
 
 運用ルールはこうしています。
 
-- **Editor 自体の操作** (コード編集後の `uloop-compile` → エラー確認、`uloop-get-hierarchy` でのシーン構造把握、`uloop-execute-dynamic-code` での SerializeField 設定など) は **uLoopMCP**。
+- **Editor 自体の操作** (コード編集後の `uloop compile` → エラー確認、`uloop get-hierarchy` でのシーン構造把握、`uloop execute-dynamic-code` での SerializeField 設定など) は **uLoopMCP**。
 - **ランタイムのゲーム動作確認・回帰テスト** (コマンド実行、`[LiminalObservableField]` の状態観測、シナリオ実行) は **LiminalPalette**。
 - uLoopMCP にはキーボード / マウス入力のシミュレーションや入力の録画再生もありますが、**回帰テスト用途では使いません**。
 録画再生は壊れやすくレビューもしづらいため、テスト内容は `[LiminalScenario]` としてコードで表現します。
-- `uloop-execute-dynamic-code` で C# を直接流すのは、該当する `[LiminalCommand]` が無い場合の最後の手段。
+- `uloop execute-dynamic-code` で C# を直接流すのは、該当する `[LiminalCommand]` が無い場合の最後の手段。
 まず属性を生やせないかを検討します。
 
 一言でいうと、**uLoopMCP は「Unity Editor のリモコン」、LiminalPalette は「ゲームが自分で公開する操作・観測 API」** です。
