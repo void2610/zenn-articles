@@ -36,23 +36,23 @@ published: true
 ## コード
 以下に実際のコードを示します
 ### GameEvent<T>
-:::details コード全文
+:::detailsコード全文
 @[gist](https://gist.github.com/void2610/017cfc4e2f9540b27a0600d9978bfd12)
 :::
 ### IRelicBehavior
-:::details コード全文
+:::detailsコード全文
 @[gist](https://gist.github.com/void2610/b1890735525c0efcbd2c87204108f668)
 :::
 ### EventManager
-:::details コード全文
+:::detailsコード全文
 @[gist](https://gist.github.com/void2610/21eee3fc9904fd7ed2b77a5faf809a8b)
 :::
 ### レリック
-:::details コード全文
+:::detailsコード全文
 @[gist](https://gist.github.com/void2610/3197f9ef37099877786151f032d82ac3)
 :::
 ### コイン獲得処理
-:::details コード全文
+:::detailsコード全文
 @[gist](https://gist.github.com/void2610/4a668ccb5c881180184c61114e6c6574)
 :::
 
@@ -66,7 +66,7 @@ published: true
 `EventManager`内で、`ResetEventManager()`メソッドで手動でイベントを初期化していますが、これはUnityエディターでPlay Modeに入るまでの時間を短縮するため、Domainのリロードを無効化しており、staticな変数が初期化されないためです。
 詳しくは以下のUnity公式の動画をご覧ください。
 
-[【Unity】開発効率アップ！ Enter Play Mode オプション解説](https://www.youtube.com/watch?v=ThoWjnNR6F4)
+[【Unity】開発効率アップ！Enter Play Modeオプション解説](https://www.youtube.com/watch?v=ThoWjnNR6F4)
 :::
 
 ## 使用方法
