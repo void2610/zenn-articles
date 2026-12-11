@@ -12,7 +12,7 @@ Claude CodeなどのAI Agentの登場で、ゲーム制作のコードを書く�
 書いたコードが実際のゲームで正しく動くかの確認も、Unity Editorを操作するツールを使えばAIに任せられます。
 ただ、そうした確認はその場限りの操作として流れて消えていき、デバッグ機能としてもテストとしても残りません。
 
-私は最近、この問題を解決するUnity用のデバッグコンソール/コマンド実行ライブラリ**LiminalPalette**を開発し、活用しています。
+私は最近、この問題を解決するUnity用のデバッグコンソール/コマンド実行ライブラリ **LiminalPalette** を開発し、活用しています。
 人間にはVS Code風のコマンドパレット、AI AgentにはHTTP APIという形で、同じデバッグコマンドを両者に公開するライブラリです。
 動作確認に使った操作が、そのまま常設のデバッグ機能と回帰テストの資産として残るように設計しています。
 ある程度運用が安定してきたので、LiminalPaletteがどのようなものか、どのように活用しているかを紹介したいと思います。
@@ -32,7 +32,7 @@ VS Codeのコマンドパレット風UIを持つ、Unity用のデバッグコン
 - Productionビルド除外: asmdefの`defineConstraints`でPlayerビルドにデバッグコードが混入しない
 - Claude Code Skills同梱: メニューから1クリックでAI Agent連携をセットアップ
 
-`[LiminalCommand]`属性をつけるだけで、任意のC#メソッドを**Editor / Runtime / HTTP APIの3経路から統一的に実行できる**ことが最大の特徴です。
+`[LiminalCommand]`属性をつけるだけで、任意のC#メソッドを **Editor / Runtime / HTTP APIの3経路から統一的に実行できる** ことが最大の特徴です。
 
 単純なデバッグコンソールとして利用するだけでも便利ですが、HTTP API経由でAI Agent (Claude Code等)やCLIからコマンドを呼び出せるため、
 AI Agentが自律的に実装の動作確認をする、複数のコマンドを組み合わせてE2Eテストを実装するといったユースケースにも活用できます。
@@ -192,7 +192,7 @@ Tools > LiminalPalette > Install AI Skills...
 AI Agentとの統合方法としてMCPサーバーではなく「Agent Skills + CLIツール」という構成を採っているのは、同じ構成をとっている[uLoopMCP](https://github.com/hatayama/uLoopMCP)の使用感の良さに影響を受けています。
 skillは「いつ・どう使うか」の知識だけを持ち、実際の操作はCLIに任せるこの構成は、MCPと違って常駐プロセスが不要で、skillの中身がただのテキストなのでプロジェクトごとのカスタマイズも容易です。
 
-そのCLI側として、HTTP APIをラップするRust製シングルバイナリ**liminal-cli**を公開しています。Unityのメニュー`Tools > LiminalPalette > Install CLI...`から入れられます。
+そのCLI側として、HTTP APIをラップするRust製シングルバイナリ **liminal-cli** を公開しています。Unityのメニュー`Tools > LiminalPalette > Install CLI...`から入れられます。
 トークンの読み込みやポートの特定を自動でやってくれるので、curlを直接組み立てるより人間にもスクリプトにも扱いやすくなります。
 
 ```bash
