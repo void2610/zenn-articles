@@ -59,7 +59,7 @@ LiminalPalette自体の紹介は別記事に書いたので、コマンドやシ
 MonoBehaviourで物理やUpdateを持ち、PrefabのSerializeFieldを前提に動き、VContainerで組み立てられるオブジェクトをEditModeでカバーしようとすると、fake / mockのboilerplateが膨大になり、書くコストも壊れたときの修正コストも見合いません。**実シーンを動かして外側から観測する** ほうが、不変条件をそのままステップの列で書けて、リファクタリングしても外向きの挙動が変わらない限りテストが壊れません。
 
 :::message
-シナリオは本番の`MainScene`上でのみ回し、パート別のテストシーンは廃止しました。手置きのテストシーンは本番構成からdriftし、「本番が壊れているのにテストだけ通る」偽の安心を生むためです。
+シナリオは本番の`MainScene`上でのみ回し、パート別のテストシーンは廃止しました。手置きのテストシーンは本番構成から少しずつずれていき、「本番が壊れているのにテストだけ通る」偽の安心を生むためです。
 :::
 
 ## CLAUDE.mdでAI Agentの開発ワークフローを固定する
@@ -83,15 +83,15 @@ Claude Codeが毎回同じ手順を踏むよう、`CLAUDE.md`に開発ワーク�
 > Unity側の操作は **uloop / LiminalPalette skillを第一選択** とする。
 > 手動操作を依頼する前にまずskillで完結できないか検討すること。
 
-これがないとAIは「Unityを開いて確認してください」と人間に投げ返してきます。**「人間に手動操作を頼む前にskillで完結できないか検討する」を明文化しておくことが、自律的な動作確認を回すうえで一番効きました。**
+これがないとAIは「Unityを開いて確認してください」と人間に投げ返してきます。「人間に手動操作を頼む前にskillで完結できないか検討する」を明文化しておくことが、自律的な動作確認を回すうえで一番効果がありました。
 
-なお、詳細な運用方針はCLAUDE.mdに直接書かず、**unity-coding-standards** リポジトリで管理している自作のClaude Codeプラグイン`unity-standards`のskill (`uloop-guide` / `liminal-palette-guide`)に集約し、CLAUDE.mdからは参照だけしています。複数プロジェクトで同じ方針を共有するためです。
+なお、詳細な運用方針はCLAUDE.mdに直接書かず、unity-coding-standardsリポジトリで管理している自作のClaude Codeプラグイン`unity-standards`のskill (`uloop-guide` / `liminal-palette-guide`)に集約し、CLAUDE.mdからは参照だけしています。複数プロジェクトで同じ方針を共有するためです。
 
 @[card](https://github.com/void2610/unity-coding-standards)
 
 このプラグインには運用ガイドのほか、コーディング規約やRoslynアナライザー、UI ViewのPrefab構築手順なども入れています。
 
-## 観測点とコマンドをワンセットで生やす
+## 観測点とコマンドをワンセットで追加する
 
 新しいゲームプレイ系のクラスを実装したら、あわせてデバッグコマンドクラスを`Debug/`に足します。
 ポイントは「状態を強制するコマンド」と「状態を観測するコマンド/フィールド」を対で用意することです。
@@ -121,7 +121,7 @@ public sealed class GameStateDebugCommands
 - **バグを直したら、その再現手順をシナリオにする**。同じ退行が二度と通らないようにする最小コスト
 - **新機能を実装したら、そのhappy pathと境界値をシナリオにする**。実装と同じPRで増やす
 - **シナリオは細かく多くて良い**。1シナリオ1確認の粒度で、`liminal-run-scenario "Battle/*"`のようなglobで束ねて回す
-- **シナリオが書けない=観測点/コマンドが足りないサイン**。属性を生やすか、ライブラリ側に汎用APIを足す
+- **シナリオが書けない=観測点/コマンドが足りないサイン**。属性を追加するか、ライブラリ側に汎用APIを足す
 :::
 
 実際のシナリオはこのような形になります。
@@ -145,15 +145,15 @@ public static IEnumerable<ScenarioStep> ContinueLoadsAutoSave()
 }
 ```
 
-ポイントは、**「検証作業」と「テスト資産の追加」を別タスクにしない** ことです。前者を後者の形式で書く、というだけの話にしておくと、テストを書く心理的コストがほぼゼロになります。
+「検証作業」と「テスト資産の追加」を別タスクにしないことが、この運用のポイントです。前者を後者の形式で書く、というだけの話にしておくと、テストを書く心理的コストがほぼゼロになります。
 
-この運用にすると、バグ修正・機能追加のたびに「今回の検証手順」をシナリオに1本足すだけで、**回帰テストのコーパスが副作用的に増え続けます**。カラーリコレクションでは、この積み重ねだけで54本のE2Eシナリオが貯まりました。
+この運用にすると、バグ修正・機能追加のたびに「今回の検証手順」をシナリオに1本足すだけで、**回帰テストのコーパスが副作用的に増え続けます**。カラーリコレクションではこの積み重ねだけで54本のE2Eシナリオが貯まりました。
 
-逆に「シナリオが書けない」と感じたら、それは観測点かコマンドが足りないサインなので、`[LiminalObservableField]` / `[LiminalCommand]`を生やしに戻ります。
+逆に「シナリオが書けない」と感じたら、それは観測点かコマンドが足りないサインなので、`[LiminalObservableField]` / `[LiminalCommand]`を追加しに戻ります。
 
 ## シナリオをUnity Test Runnerに流し込む
 
-貯めたシナリオは、PlayModeテストとしてUnity Test Runnerからも回せます。ランナーはプレフィックス指定で全シナリオを拾うだけの薄い実装で済みます。
+貯めたシナリオはPlayModeテストとしてUnity Test Runnerからも回せます。ランナーはプレフィックス指定で全シナリオを拾うだけの薄い実装で済みます。
 
 ```csharp:TitleScenariosE2ETests.cs
 public sealed class TitleScenariosE2ETests
@@ -167,7 +167,7 @@ public sealed class TitleScenariosE2ETests
 }
 ```
 
-`"Title/Scenario/"`プレフィックスのシナリオを足せば **自動でTest Runnerに出現する** ので、テスト追加のたびにランナー側を触る必要がありません。エージェントは`liminal test playmode`でこれを回し、完了まで待って結果を受け取ります。
+`"Title/Scenario/"`プレフィックスのシナリオを足せば自動でTest Runnerに出現するので、テスト追加のたびにランナー側を触る必要がありません。エージェントは`liminal test playmode`でこれを回し、完了まで待って結果を受け取ります。
 
 ![liminal testでシナリオを実行している様子](/images/unity-agent-harness-26y12m22d/liminal-test.gif)カラーリコレクションではCinematic / Puzzle / Novel / Decision / Report / Title / Noema / Integrationの8ファイルをこの形で置いています。
 
@@ -175,32 +175,32 @@ public sealed class TitleScenariosE2ETests
 
 E2Eは放っておくとflakyになります。カラーリコレクションで効果があったパターンをいくつか挙げます。
 
-- **基準フェーズへの明示遷移**: `MainScene`の起動フェーズは前テストのオートセーブ復元に依存してしまうため、シナリオ冒頭で`ResetToPhase(GamePhase.Day1Novel)`を呼び、`ResetAll` +基準フェーズ入場までを決定化する。前テストの状態への暗黙依存を新規シナリオに持ち込まない
-- **固定待ちを使わない**: `WaitSeconds`で決め打ちするとCI負荷時に落ちるので、`AssertCommandEventually` / `AssertEventually`で観測点をポーリングする
-- **操作コマンドは受理を返す**: 「操作したが内部で握り潰された」ケースで成功を返すと、シナリオが誤って成功と判定して順序依存のflakyを生む。受理できたかどうかを返し、シナリオ側は受理までリトライする
-- **`Assert*`コマンドを作らない**: `World/Assert/EnemyHp`のようなdomain-specificなassertコマンドは足さず、**戻り値stringの観測コマンドだけ** を用意してシナリオ側で`AssertCommandReturns`の期待値と比較する。観測と判定の責務を分けることで、観測コマンドはパレットUIからもhuman-readableに確認できる
+- 基準フェーズへの明示遷移: `MainScene`の起動フェーズは前テストのオートセーブ復元に依存してしまうため、シナリオ冒頭で`ResetToPhase(GamePhase.Day1Novel)`を呼び、`ResetAll` +基準フェーズ入場までを決定化する。前テストの状態への暗黙依存を新規シナリオに持ち込まない
+- 固定待ちを使わない: `WaitSeconds`で決め打ちするとCI負荷時に落ちるので、`AssertCommandEventually` / `AssertEventually`で観測点をポーリングする
+- 操作コマンドは受理を返す: 「操作したが内部で握り潰された」ケースで成功を返すと、シナリオが誤って成功と判定して順序依存のflakyを生む。受理できたかどうかを返し、シナリオ側は受理までリトライする
+- `Assert*`コマンドを作らない: `World/Assert/EnemyHp`のようなdomain-specificなassertコマンドは足さず、戻り値stringの観測コマンドだけを用意してシナリオ側で`AssertCommandReturns`の期待値と比較する。観測と判定の責務を分けることで、観測コマンドはパレットUIからもhuman-readableに確認できる
 
 ## uLoopMCPとの棲み分け
 
-UnityをAI Agentから操作するツールとしては[uLoopMCP](https://github.com/hatayama/uLoopMCP)があり、カラーリコレクションでは **LiminalPaletteと併用** しています。
+UnityをAI Agentから操作するツールとしては[uLoopMCP](https://github.com/hatayama/uLoopMCP)があり、カラーリコレクションではLiminalPaletteと併用しています。
 両者は競合ではなく、責務がきれいに分かれます。
 
 | | uLoopMCP | LiminalPalette |
 | --- | --- | --- |
-| 対象 | **Unity Editorそのもの** | **ゲーム内ロジック** |
+| 対象 | Unity Editorそのもの | ゲーム内ロジック |
 | 主な用途 | コンパイル確認/シーン階層取得/ Inspectorワイヤリング/スクリーンショット/ Playモード切替 | コマンド実行/状態観測/シナリオによる回帰テスト/テスト実行(`liminal test`) |
 | 抽象度 | Editor APIを直接叩く汎用操作 | ゲーム側が属性で公開した意味のあるAPI |
 
 運用ルールはこうしています。
 
-- **Editor自体の操作** (コード編集後の`uloop compile` → エラー確認、`uloop get-hierarchy`でのシーン構造把握、`uloop execute-dynamic-code`でのSerializeField設定など)は **uLoopMCP**。
-- **ランタイムのゲーム動作確認・回帰テスト** (コマンド実行、`[LiminalObservableField]`の状態観測、シナリオ実行)は **LiminalPalette**。
-- uLoopMCPにはキーボード/マウス入力のシミュレーションや入力の録画再生もありますが、**回帰テスト用途では使いません**。
+- Editor自体の操作(コード編集後の`uloop compile` → エラー確認、`uloop get-hierarchy`でのシーン構造把握、`uloop execute-dynamic-code`でのSerializeField設定など)はuLoopMCP。
+- ランタイムのゲーム動作確認・回帰テスト(コマンド実行、`[LiminalObservableField]`の状態観測、シナリオ実行)はLiminalPalette。
+- uLoopMCPにはキーボード/マウス入力のシミュレーションや入力の録画再生もありますが、回帰テスト用途では使いません。
 録画再生は壊れやすくレビューもしづらいため、テスト内容は`[LiminalScenario]`としてコードで表現します。
 - `uloop execute-dynamic-code`でC#を直接流すのは、該当する`[LiminalCommand]`が無い場合の最後の手段。
-まず属性を生やせないかを検討します。
+まず属性を追加できないかを検討します。
 
-一言でいうと、**uLoopMCPは「Unity Editorのリモコン」、LiminalPaletteは「ゲームが自分で公開する操作・観測API」です**。
+一言でいうと、uLoopMCPは「Unity Editorのリモコン」、LiminalPaletteは「ゲームが自分で公開する操作・観測API」です。
 前者は汎用的ですが操作がゲームの意味を持たず、後者はゲーム側の実装が必要な代わりに「HPを50にする」「Day1まで進める」といった意味のある単位でAIに操作を渡せます。
 AI Agentに開発を任せるなら、この2段構えがいまのところ一番安定しています。
 
@@ -208,10 +208,10 @@ AI Agentに開発を任せるなら、この2段構えがいまのところ一�
 
 この運用の要点をまとめます。
 
-1. **テストの種類と配置場所を固定する** — 迷わないことがテストを増やし続ける条件
-2. **CLAUDE.md / skillにワークフローと判断基準を書く** — 「人間に手動操作を頼む前にskillを検討する」が効く
-3. **検証をシナリオとして資産化する** — 検証作業とテスト追加を別タスクにしない
-4. **決定性のパターンを共有する** — 固定待ちを避け、観測点をポーリングする
+1. テストの種類と配置場所を固定する: 迷わないことがテストを増やし続ける条件
+2. CLAUDE.md / skillにワークフローと判断基準を書く: 「人間に手動操作を頼む前にskillを検討する」が効果的
+3. 検証をシナリオとして資産化する: 検証作業とテスト追加を別タスクにしない
+4. 決定性のパターンを共有する: 固定待ちを避け、観測点をポーリングする
 
 「変更後にゲームを起動して目視で確認してください」をCIに置き換えつつ、日々の動作確認がそのまま回帰テストとして積み上がっていく状態は、一度作るとかなり快適です。
 
