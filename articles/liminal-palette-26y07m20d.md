@@ -113,6 +113,8 @@ VContainerとR3は必須依存ではありません。staticメソッドのコ�
 - **Editor**: `Cmd/Ctrl + K`でエディタウィンドウとしてパレットを開き、"Player Set"などとファジー検索 → 引数を入力してRun。
 - **Play Mode**: 同じ操作で半透明オーバーレイとして実際のゲーム画面の上に重なってパレットが開きます。
 
+![Play Mode中にパレットからコマンドを実行している様子](/images/liminal-palette-26y07m20d/palette.gif)
+
 :::message
 ショートカット機能にはUnityのエディタAPIを使っているため、UnityエディタのGUIからショートカット割り当てを変更することも可能です。
 :::
