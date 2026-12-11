@@ -169,7 +169,7 @@ public static class CombatScenarios
 | `AssertCommandReturns(path, args, expected)` | コマンドの戻り値を検証 |
 | `LoadScene(sceneName)` | シーンをロード |
 
-`description`は実行結果に表示されるラベルになります(上のコード例の`"spawn直後は満タン"`がこれです)。
+`description`は実行結果に表示されるラベルになります(上のコード例の`"spawn 直後は満タン"`がこれです)。
 
 ただの`yield return`の列なので、C#の制御構文(ループや条件分岐、ヘルパーメソッド)をそのまま使ってシナリオを組めるのがポイントです。
 
