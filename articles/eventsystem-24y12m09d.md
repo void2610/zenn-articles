@@ -36,23 +36,23 @@ published: true
 ## コード
 以下に実際のコードを示します
 ### GameEvent<T>
-:::detailsコード全文
+:::details コード全文
 @[gist](https://gist.github.com/void2610/017cfc4e2f9540b27a0600d9978bfd12)
 :::
 ### IRelicBehavior
-:::detailsコード全文
+:::details コード全文
 @[gist](https://gist.github.com/void2610/b1890735525c0efcbd2c87204108f668)
 :::
 ### EventManager
-:::detailsコード全文
+:::details コード全文
 @[gist](https://gist.github.com/void2610/21eee3fc9904fd7ed2b77a5faf809a8b)
 :::
 ### レリック
-:::detailsコード全文
+:::details コード全文
 @[gist](https://gist.github.com/void2610/3197f9ef37099877786151f032d82ac3)
 :::
 ### コイン獲得処理
-:::detailsコード全文
+:::details コード全文
 @[gist](https://gist.github.com/void2610/4a668ccb5c881180184c61114e6c6574)
 :::
 

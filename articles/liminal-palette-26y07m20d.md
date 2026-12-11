@@ -209,7 +209,7 @@ liminal test playmode                   # Unity Test Runner を回して結果�
 
 @[card](https://github.com/void2610/liminal-cli)
 
-:::detailsインストールされる8個のskill一覧
+:::details インストールされる8個のskill一覧
 
 | skill | 用途 |
 | --- | --- |
