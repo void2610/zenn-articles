@@ -3,7 +3,7 @@ title: "Unity開発者はC#オレオレアナライザーを作ろう"
 emoji: "🔍"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["Unity", "csharp", "dotnet", "Roslyn"]
-published: false
+published: true
 ---
 
 ## はじめに
