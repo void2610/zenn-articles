@@ -63,7 +63,7 @@ published: false
 AIがやってはいけないこと、守って欲しい手順はできる限り機械的に判定できる方法で縛るのが確実です。
 最近は色々なAIエージェントが出てきていますが、Claude Codeはhooksやmods、plugin配布など様々なハーネス機能に早くから対応しているため、長らくClaude Codeをメインで使用しています。
 
-### Claude Codeハーネス: CLAUDE.md / plugin / skill
+### Claude Codeハーネス: CLAUDE.md / plugin / hook / skill
 
 #### CLAUDE.md
 
@@ -95,6 +95,15 @@ Claude Codeのpluginを用いて全Unityプロジェクトに共通するskills/
 
 `liminal-*` / `uloop-*`のskill本体(コマンドの叩き方)は各パッケージが同梱・配布し、plugin側は「いつ・どう使うか」の **運用方針だけ** を持つ、という切り分けにしています。
 
+#### hook
+
+Bashの実行前に走るPreToolUse hookで、「5分を超えうるコマンド」を止めています。
+
+- ツールのtimeoutが5分を超えている
+- `uloop` / `run-format.sh` / `git push`などを`timeout`で包まずに呼んでいる
+
+のどちらかに当たると、エージェントに「直してからやり直せ」と返します。
+
 #### プロジェクト固有のskill
 
 共通pluginとは別に、そのプロジェクトでしか使わないskillも置いています。テストの書き方や、テストプレイエージェントにゲームを遊ばせて調整する手順などです。
@@ -106,6 +115,7 @@ CLAUDE.mdのプロンプトで一番効果があったのは、「回り道せ�
 これを書く前は、ライブラリに機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていましたが、今は実装で足りない機能が出てくる度に勝手にAIが自作ライブラリを強化していってくれるので、複数のプロジェクトを同時に回しているととても頼りになります。
 `unity-automation-unblock`は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloopから応答が返ってこなくなる事故への対処をまとめています。
 エディタが操作不能になると勝手にこのスキルを使って直してくれるので、放置中にタスクが止まってしまうといったことがかなり少なくなりました。
+hookは、返ってこないフォーマッタを40分近く待ち続けたことがあって入れました。CLAUDE.mdに「timeoutで包め」と書くだけでは守られなかったので、ここも「文章で頼むより機械で止める」です。
 
 ### okf-conventions: `Knowledge/`知識ベース
 
@@ -271,12 +281,12 @@ AIとの関係でいうと、今までインスペクター画面で設定した
 #### 概要
 
 VContainer + VitalRouter.MRubyを前提にしたノベルゲームライブラリです。
-Rubyのシンプルな文法でシナリオを記述でき、時短のための糖衣構文を書けたり、1クラス定義すればカスタム命令を追加できるなど、拡張性と書き心地にこだわっています。
+Rubyのシンプルな文法でシナリオを記述でき、時短のための糖衣構文を書けたり、1クラス定義すればカスタム命令を追加できたりするなど、拡張性と書き心地にこだわっています。
 ノベルゲームに必要な文字送り、オート、スキップ機能、立ち絵の切り替え表示、配置など多くの機能を持ちながら、凝った演出が必要なプロジェクトではインターフェースを実装することで簡単に拡張可能な作りになっています。
 
 #### 所感
 
-元はシナリオ担当メンバーにMRubyを書いてもらう予定でしたが、シナリオ担当は自分の好きな形式(MDやGoogleドキュメント)でシナリオや演出指示を書いてもらい、それをAIがnovel-kitのシナリオに直すという使い方をしています。
+元はシナリオ担当メンバーにMRubyを書いてもらう予定でしたが、今はシナリオ担当には自分の好きな形式(MDやGoogleドキュメント)でシナリオや演出指示を書いてもらい、それをAIがnovel-kitのシナリオに直すという使い方をしています。
 ノベルパートは多くのゲームに地味に登場する機能なので、自分好みの基盤を持っておくととても便利です。
 
 ## コンパイルする
@@ -311,7 +321,7 @@ hatayamaさんのuLoopMCPです。CLI (`uloop`) + Agent Skillsの構成で、エ
 - `uloop run-tests`: 実行時間の上限があり、`EditorSettings`に差分も出るため、テストは後述の`liminal test`を使う
 - `simulate-mouse` / `record-input`系でのゲーム動作確認: その場限りで消えてしまうので、ランタイムの確認はLiminalPaletteを使う
 
-また、当初はMCPサーバーであることを押し出していたuloopが今はcliツール+skillsに落ち着いたことに私もかなり影響を受けており、下で紹介するLiminalPalette含めて、自分で作るツールではMCPを使わず、扱いやすいcliとそれを使うためのskillsという構成をとっています。
+また、当初はMCPサーバーであることを押し出していたuloopが今はCLIツール+skillsに落ち着いたことに私もかなり影響を受けており、下で紹介するLiminalPalette含めて、自分で作るツールではMCPを使わず、扱いやすいCLIとそれを使うためのskillsという構成をとっています。
 
 #### 公式のUnity CLIとの関係
 
@@ -322,21 +332,6 @@ hatayamaさんのuLoopMCPです。CLI (`uloop`) + Agent Skillsの構成で、エ
 [Meet the Unity CLI: manage Unity from your terminal](https://unity.com/blog/meet-the-unity-cli)
 
 [Unity CLI release notes](https://docs.unity.com/en-us/unity-cli/release-notes/2026/december)
-
-### hook: 長いコマンドを止める
-
-#### 仕組み
-
-Bashの実行前に走るPreToolUse hookで、「5分を超えうるコマンド」を止めています。
-
-- ツールのtimeoutが5分を超えている
-- `uloop` / `run-format.sh` / `git push`などを`timeout`で包まずに呼んでいる
-
-のどちらかに当たると、エージェントに「直してからやり直せ」と返します。
-
-#### 所感
-
-返ってこないフォーマッタを40分近く待ち続けたことがあって入れました。CLAUDE.mdに「timeoutで包め」と書くだけでは守られなかったので、ここも「文章で頼むより機械で止める」です。
 
 ## 動作を確かめてテストに残す
 
@@ -535,7 +530,7 @@ reusable workflowを`@main`参照にしているので、直すとすぐに全�
 まとめると、AI AgentとUnity開発をするうえで効果があったのは次の3つでした。
 
 1. AIが自分で動作確認できるツールを用意する(uloop / LiminalPalette / noema / liminal-cli)
-2. 規約は文章で頼むより機械で止める(アナライザー/ hook / CI)
+2. 規約は文章で頼むより機械で止める(アナライザー/hook/CI)
 3. 共通のものは1か所に集めて配る(サブモジュール/ plugin / reusable workflow)
 
 特に1つ目の中心にあるLiminalPaletteについては、設計思想やAPIを別記事で詳しく書いているので、よければあわせて読んでみてください。
