@@ -227,3 +227,20 @@ AI Agentに開発を任せるなら、この2段構えがいまのところ一�
 - [hatayama/uLoopMCP](https://github.com/hatayama/uLoopMCP)
 - [Cysharp/R3](https://github.com/Cysharp/R3)
 - [hadashiA/VContainer](https://github.com/hadashiA/VContainer)
+
+## 宣伝
+
+今回紹介した内容は以下のゲーム開発にも活用しています。
+よければウィッシュリストに追加していただけると嬉しいです！
+
+### 庭小人の庭
+植物育成とターン制バトルを組み合わせたデッキ構築型ローグライクゲーム。種から育てたカードで戦略的に戦おう。
+https://store.steampowered.com/app/4105720/
+
+### カラーリコレクション
+不具合を抱えた自動人形たちの運命を左右する決断を下す、近未来ヒューマンドラマADV。キーワード収集と色合わせパズルで手がかりを集め、マルチエンディングへ分岐する。
+https://store.steampowered.com/app/4848670/
+
+### VOID RED
+「あなただけ」の記憶構築ADV。記憶を失った少女が記憶を取り戻すためオークションに挑む。
+https://store.steampowered.com/app/3997140/
