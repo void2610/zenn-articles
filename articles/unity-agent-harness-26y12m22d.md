@@ -77,7 +77,7 @@ AIがやってはいけないこと、守って欲しい手順はできる限り
 
 #### unity-standards plugin
 
-全Unityプロジェクトに共通するskills/hooks/modsは、Claude Codeのpluginにまとめて配布しています。中身は後述のunity-coding-standardsの節で紹介します。
+全Unityプロジェクトに共通するskills/hooks/modsは、Claude Codeのpluginにまとめて配布しています。中身は次のunity-coding-standardsの節で紹介します。
 
 #### hook
 
@@ -97,6 +97,64 @@ Bashの実行前に走るPreToolUse hookで、「5分を超えうるコマンド
 CLAUDE.mdのプロンプトで一番効果があったのは、「回り道せずに自作ライブラリを積極的に直すこと」と書いたことです。
 これを書く前は、ライブラリに機能が足りないとエージェントがゲーム側に回避コードを積み上げてしまっていましたが、今は実装で足りない機能が出てくる度に勝手にAIが自作ライブラリを強化していってくれるので、複数のプロジェクトを同時に回しているととても頼りになります。
 hookは、返ってこないフォーマッタを40分近く待ち続けたことがあって入れました。CLAUDE.mdに「timeoutで包め」と書くだけでは守られなかったので、ここも「文章で頼むより機械で止める」です。
+
+### unity-coding-standards: 規約・CI・Claude Code pluginの配布元
+
+@[card](https://github.com/void2610/unity-coding-standards)
+
+#### 概要
+
+もともとはコーディング規約を配るためのリポジトリでしたが、いまは「全プロジェクト共通のもの」を何でも置く場所になっています。
+
+- カスタムRoslynアナライザー(10ルール): `[SerializeField]`への防御的nullチェック禁止、C#の`event`禁止(R3の`Subject<T>`を使う)、`StartCoroutine`禁止、メンバー宣言順など
+- `run-format.sh`: アナライザー+ `dotnet format`をまとめて流すスクリプト。CIでは`--verify-no-changes`
+- reusable workflow: フォーマット検証・Unityテスト・WebGLビルド・Steamデプロイ。各プロジェクトからは`uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main`で呼ぶだけ
+- Claude Code plugin (`unity-standards`): プロジェクト横断のskills/hooks/modsをまとめたもの
+
+#### アナライザーとフォーマッタ
+
+アナライザーの作り方は別記事にしています。
+
+@[card](https://zenn.dev/void2610/articles/csharp-analyzer-26y02m12d)
+
+#### Claude Code plugin
+
+@[card](https://github.com/void2610/unity-coding-standards/tree/main/plugins/unity-standards)
+
+このリポジトリはClaude Codeのplugin marketplaceも兼ねていて、各プロジェクトの`.claude/settings.json`で有効化しています。
+
+中身のskillはこの6つです。
+
+| skill | 内容 |
+| --- | --- |
+| `unity-coding-standards` | アナライザーで強制している規約の説明 |
+| `liminal-palette-guide` | LiminalPaletteをいつ・どう使うか。検証をシナリオとして残すルール |
+| `uloop-guide` | uloopをいつ・どう使うか。使ってはいけないuloop skillの一覧 |
+| `prefab-view` | UIのViewをPrefab + `[SerializeField]`で作る手順 |
+| `unity-automation-unblock` | Unityのダイアログで自動操作が止まったとき、人間にクリックを頼まずコードで解消する方法 |
+| `submodule-workflow` | 自作ライブラリ(サブモジュール)を直すときのGitの手順 |
+
+`liminal-*` / `uloop-*`のskill本体(コマンドの叩き方)は各パッケージが同梱・配布し、plugin側は「いつ・どう使うか」の **運用方針だけ** を持つ、という切り分けにしています。
+
+#### reusable workflow
+
+@[card](https://github.com/void2610/unity-coding-standards/tree/main/.github/workflows)
+
+各プロジェクトのCIワークフローではreusable workflowを`@main`参照にしているので、直すとすぐに全プロジェクトのCIに反映されます。中身は後述のCIの章で紹介します。
+
+#### 所感
+
+AI Agentに規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにし、そもそもマージできなくすることが一番確実です。
+これは自分だけの感覚ではなく、OpenAIの「Harness engineering」でも「これらの制約は、カスタムリンター（もちろんCodex生成です）と構造テストによって機械的に適用されます」と書かれていますし、
+Grok Botチームのpoteto (Lauren Tan)氏も、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することはAGENTS.mdにルールを足すのではなく、lintルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
+
+[ハーネスエンジニアリング：エージェントファーストの世界におけるCodexの活用](https://openai.com/ja-JP/index/harness-engineering/)
+
+@[tweet](https://x.com/poteto/status/2121673563489140863)
+
+以前は各プロジェクトの`.claude/`にskillsやhooksをコピーしていて、直すたびに全プロジェクトへ配り直す必要がありましたが、pluginだと1か所直せば全プロジェクトに反映されます。
+`unity-automation-unblock`は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloopから応答が返ってこなくなる事故への対処をまとめています。
+エディタが操作不能になると勝手にこのスキルを使って直してくれるので、放置中にタスクが止まってしまうといったことがかなり少なくなりました。
 
 ### okf-conventions: `Knowledge/`知識ベース
 
@@ -420,63 +478,7 @@ UIの多いプロジェクトでは、シナリオ中の`Ui/*`の呼び出しが
 
 ## 規約違反を確かめる
 
-### unity-coding-standards: 規約・CI・Claude Code pluginの配布元
-
-@[card](https://github.com/void2610/unity-coding-standards)
-
-#### 概要
-
-もともとはコーディング規約を配るためのリポジトリでしたが、いまは「全プロジェクト共通のもの」を何でも置く場所になっています。
-
-- カスタムRoslynアナライザー(10ルール): `[SerializeField]`への防御的nullチェック禁止、C#の`event`禁止(R3の`Subject<T>`を使う)、`StartCoroutine`禁止、メンバー宣言順など
-- `run-format.sh`: アナライザー+ `dotnet format`をまとめて流すスクリプト。CIでは`--verify-no-changes`
-- reusable workflow: フォーマット検証・Unityテスト・WebGLビルド・Steamデプロイ。各プロジェクトからは`uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main`で呼ぶだけ
-- Claude Code plugin (`unity-standards`): プロジェクト横断のskills/hooks/modsをまとめたもの
-
-#### アナライザーとフォーマッタ
-
-アナライザーの作り方は別記事にしています。
-
-@[card](https://zenn.dev/void2610/articles/csharp-analyzer-26y02m12d)
-
-#### Claude Code plugin
-
-@[card](https://github.com/void2610/unity-coding-standards/tree/main/plugins/unity-standards)
-
-このリポジトリはClaude Codeのplugin marketplaceも兼ねていて、各プロジェクトの`.claude/settings.json`で有効化しています。
-
-中身のskillはこの6つです。
-
-| skill | 内容 |
-| --- | --- |
-| `unity-coding-standards` | アナライザーで強制している規約の説明 |
-| `liminal-palette-guide` | LiminalPaletteをいつ・どう使うか。検証をシナリオとして残すルール |
-| `uloop-guide` | uloopをいつ・どう使うか。使ってはいけないuloop skillの一覧 |
-| `prefab-view` | UIのViewをPrefab + `[SerializeField]`で作る手順 |
-| `unity-automation-unblock` | Unityのダイアログで自動操作が止まったとき、人間にクリックを頼まずコードで解消する方法 |
-| `submodule-workflow` | 自作ライブラリ(サブモジュール)を直すときのGitの手順 |
-
-`liminal-*` / `uloop-*`のskill本体(コマンドの叩き方)は各パッケージが同梱・配布し、plugin側は「いつ・どう使うか」の **運用方針だけ** を持つ、という切り分けにしています。
-
-#### reusable workflow
-
-@[card](https://github.com/void2610/unity-coding-standards/tree/main/.github/workflows)
-
-各プロジェクトのCIワークフローではreusable workflowを`@main`参照にしているので、直すとすぐに全プロジェクトのCIに反映されます。中身は後述のCIの章で紹介します。
-
-#### 所感
-
-AI Agentに規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにし、そもそもマージできなくすることが一番確実です。
-これは自分だけの感覚ではなく、OpenAIの「Harness engineering」でも「これらの制約は、カスタムリンター（もちろんCodex生成です）と構造テストによって機械的に適用されます」と書かれていますし、
-Grok Botチームのpoteto (Lauren Tan)氏も、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することはAGENTS.mdにルールを足すのではなく、lintルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
-
-[ハーネスエンジニアリング：エージェントファーストの世界におけるCodexの活用](https://openai.com/ja-JP/index/harness-engineering/)
-
-@[tweet](https://x.com/poteto/status/2121673563489140863)
-
-以前は各プロジェクトの`.claude/`にskillsやhooksをコピーしていて、直すたびに全プロジェクトへ配り直す必要がありましたが、pluginだと1か所直せば全プロジェクトに反映されます。
-`unity-automation-unblock`は地味ですが重要で、「The open scene(s) have been modified externally」のようなダイアログでメインスレッドが止まり、uloopから応答が返ってこなくなる事故への対処をまとめています。
-エディタが操作不能になると勝手にこのスキルを使って直してくれるので、放置中にタスクが止まってしまうといったことがかなり少なくなりました。
+フォーマッタと静的解析は、前述のunity-coding-standardsで配布しているカスタムアナライザーと`run-format.sh`で行います。規約違反があればここで検出され、CIでも同じチェックでマージできなくなります。
 
 ## PRを出す
 
