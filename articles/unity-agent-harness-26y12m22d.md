@@ -344,15 +344,11 @@ hatayamaさんのuLoopMCPです。CLI (`uloop`) + Agent Skillsの構成で、エ
 #### 概要
 
 自作のデバッグコンソール兼コマンド実行ライブラリです。`[LiminalCommand]`を付けたメソッドが、人間向けのコマンドパレット(`Cmd/Ctrl + K`)とAI向けのHTTP APIの両方から叩けるようになり、`[LiminalScenario]`でコマンド列+ assertをE2Eテストとして残せます。
-
 ライブラリ自体の詳細は別記事にまとめたので、ここでは **実際どんなふうに、どれくらい使っているか** だけ書きます。
 
 @[card](https://zenn.dev/void2610/articles/liminal-palette-26y07m20d)
 
 #### 使い方
-
-規模感としては、1プロジェクトあたりコマンドが80〜170個、シナリオが30〜200本くらいです。3プロジェクト合計でコマンドは約400個、シナリオは約360本になりました。
-<!--数値は2026-12-09時点のmainをgrepしたもの。公開前に取り直す-->
 
 使い方はだいたい次の3パターンに分かれます。
 
@@ -370,12 +366,9 @@ hatayamaさんのuLoopMCPです。CLI (`uloop`) + Agent Skillsの構成で、エ
 #### 所感
 
 どのプロジェクトも「動作確認したらシナリオとして残す」というルールをCLAUDE.mdに書いているので、エージェントに作業を任せるほどシナリオが増えていきます。運用の詳細はこちらの記事に書きました。
+現状、たまに削ったりもしますが、3プロジェクト合計でコマンドは約400個、シナリオは約360本になりました。
 
 @[card](https://zenn.dev/void2610/articles/unity-e2e-scenario-26y07m20d)
-
-<!-- TODO: unity-e2e-scenarioの記事も同時公開するか確認。しないなら上のカードを外す-->
-
-困っている点としては、コマンドが150を超えると名前の付け方(`Game/` `State/` `Debug/` ...)がプロジェクトごとにぶれてくることです。命名規約をライブラリ側のskillに入れるか検討しています。
 
 ### liminal-cli: LiminalPaletteを叩くCLI
 
@@ -400,8 +393,8 @@ liminal test playmode --filter 'Combat.*'
 
 #### 所感
 
-目立たない機能ですが、一番効果が大きかったのは`liminal test`でした。uloopのテスト実行は時間の上限があってPlayMode全件が回し切れなかったのですが、`liminal test`はポーリング型なので分割せずに全件流せます。
-もともとパッケージにPython製のCLIを同梱していたのですが、手元のPythonのバージョン違いで動かない事故があり、シングルバイナリに作り直しました。
+機能としてはcurlをラップしているだけなのですが、AIが頻繁に使うことになるツールなので、呼び出しを少しでも短くし、少しでも直感的に使いやすくすることは重要だと思います。
+Rustの練習として最初は手で実装をしていましたが、途中で飽きてしまいClaude Codeに任せたら1時間くらいで終わってしまいました...
 
 ### noema: UIを「意味」で触るテストライブラリ
 
@@ -409,13 +402,14 @@ liminal test playmode --filter 'Combat.*'
 
 #### 概要
 
-uGUIのUIを、座標やピクセルではなく「role (Button / Textbox / ...)と安定ID」で観測・操作するライブラリです。IDはViewの`[SerializeField]`フィールド名から自動で決まり(`TitleView/startButton`のような形)、クリックはEventSystemの実Raycastを通すので、「ボタンが別のUIに隠れていて押せない」もテスト失敗として出ます。
-
-LiminalPaletteが入っていると`Ui/Click` / `Ui/Text` / `Ui/Visible`などのコマンドが自動で追加されるので、シナリオの中からそのまま使えます。
+uGUIのUIを、座標やピクセルではなく「role (Button / Textbox / ...)と安定ID」で観測・操作するライブラリです。
+IDはViewの`[SerializeField]`フィールド名から自動で決まり(`TitleView/startButton`のような形)、クリックはEventSystemの実Raycastを通すので、「ボタンが別のUIに隠れていて押せない」もテスト失敗として出ます。
+LiminalPaletteとの連携機能もあり、`Ui/Click` / `Ui/Text` / `Ui/Visible`などのコマンドが自動で追加されるので、シナリオの中からそのまま使えます。
 
 #### 使い方
 
-よく使っているのは、クリックを「成功するまでポーリングする」ヘルパーにする書き方です。フェードや演出の途中はクリックが失敗するので、**クリックの成功待ちがそのまま「入力が解禁されるまで待つ」を兼ねる** のがポイントです。
+よく使っているのは、クリックを「成功するまでポーリングする」ヘルパーにする書き方です。
+フェードや演出の途中はクリックが失敗するので、**クリックの成功待ちがそのまま「入力が解禁されるまで待つ」を兼ねる** のがポイントです。
 
 ```csharp
 // 実 Raycast クリックを成功までポーリングする (演出中の失敗が入力解禁待ちを兼ねる)
@@ -428,8 +422,9 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] =
 
 #### 所感
 
-これを入れる前は、テストのためにエージェントがViewに`public void ClickStartForDebug()`のような口をどんどん足してしまうのが悩みでした。
-今はCLAUDE.mdに「UIの観測・操作のためにView / Presenterへpublicを足さない。読めなければnoemaを拡張する」と書いていて、本番コードがテスト都合で汚れなくなりました。UIの多いプロジェクトでは、シナリオ中の`Ui/*`の呼び出しが300近くになっています。
+これを入れる前は、テストのためにエージェントが本番コードに`public void ClickStartForDebug()`のようなテスト用APIをどんどん足してしまうのが悩みでした。
+今はCLAUDE.mdに「UIの観測・操作のためにView / Presenterへpublicを足さない。読めなければnoemaを拡張する」と書いていて、本番コードがテスト都合で汚れなくなりました。
+UIの多いプロジェクトでは、シナリオ中の`Ui/*`の呼び出しが300近くになっています。
 
 ### uloopとLiminalPaletteとnoemaの住み分け
 
@@ -457,22 +452,21 @@ yield return ScenarioStep.AssertCommandEventually("Ui/Visible", new() { ["id"] =
 - reusable workflow: フォーマット検証・Unityテスト・WebGLビルド・Steamデプロイ。各プロジェクトからは`uses: void2610/unity-coding-standards/.github/workflows/xxx.yml@main`で呼ぶだけ
 - Claude Code plugin (`unity-standards`): プロジェクト横断のskillをまとめたもの(前述)
 
+各プロジェクトのCIワークフローではreusable workflowを`@main`参照にしているので、直すとすぐに全プロジェクトのCIに反映されます。
+
 アナライザーの作り方は別記事にしています。
 
 @[card](https://zenn.dev/void2610/articles/csharp-analyzer-26y02m12d)
 
 #### 所感
 
-AI Agentに規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにするのが一番確実でした。CLAUDE.mdには「フォーマッタの出力を末尾のサマリだけで判断せず、`warning` / `VUA`の行が残っていないか全文を見ろ」とまで書いています(サマリだけ見て「OKです」と言われることが何度もあったため)。
-これは自分だけの感覚ではなく、OpenAIの「Harness engineering」でも「これらの制約は、カスタムリンター（もちろんCodex生成です）と構造テストによって機械的に適用されます」と書かれていますし、Grok Botチームのpoteto (Lauren Tan)さんも、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することはAGENTS.mdにルールを足すのではなく、lintルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
+AI Agentに規約を守らせるには、文章で頼むより、違反をツールで検出してエラーにし、そもそもマージできなくすることが一番確実です。
+これは自分だけの感覚ではなく、OpenAIの「Harness engineering」でも「これらの制約は、カスタムリンター（もちろんCodex生成です）と構造テストによって機械的に適用されます」と書かれていますし、
+Grok Botチームのpoteto (Lauren Tan)氏も、講演「All Code Is Slop (Except Mine)」で「繰り返し指摘することはAGENTS.mdにルールを足すのではなく、lintルールにして直し方のわかるエラーメッセージを出す」という話をしていました。
 
 [ハーネスエンジニアリング：エージェントファーストの世界におけるCodexの活用](https://openai.com/ja-JP/index/harness-engineering/)
 
 @[tweet](https://x.com/poteto/status/2121673563489140863)
-
-文字起こしはこちらにあります: [All Code Is Slop (Except Mine) — Transcript](https://sozai.app/transcript/all-code-is-slop-lauren-tan-spacexsi/)
-
-reusable workflowを`@main`参照にしているので、直すとすぐに全プロジェクトのCIに反映されます。便利ですが、破壊的変更をすると全部同時に壊れるので、inputは追加するだけにしています。
 
 ## PRを出す
 
