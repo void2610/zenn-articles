@@ -13,7 +13,8 @@ C#でカスタムアナライザーを作れば、基本的な命名規則や改
 最近はAIでアナライザーを作ることも容易になってきたので、ぜひ作ってみるのはいかがでしょうか。
 
 参考に、私が実際に使用しているUnity向けカスタムアナライザーのリポジトリを置いておきます。
-https://github.com/void2610/unity-analyzers
+
+@[card](https://github.com/void2610/unity-coding-standards)
 
 ## 他のフォーマットツールとの比較
 
@@ -21,16 +22,16 @@ C#のコードフォーマット・静的解析ツールにはいくつかの選
 
 | ツール | 特徴 | Unity対応 |
 |---|---|---|
-| **dotnet-format** | .NET公式のフォーマッター。`.editorconfig`でルール設定可能。カスタムアナライザーで拡張できる | ◎ |
-| **StyleCop.Analyzers** | Microsoftが提供する定番のスタイルチェッカー | ○ |
-| **Roslynator** | 500以上のアナライザーとリファクタリングを提供 | ○ |
-| **ReSharper CLI** | JetBrains製。高機能でCLIツールは無料 | ○ |
+| dotnet-format | .NET公式のフォーマッター。`.editorconfig`でルール設定可能。カスタムアナライザーで拡張できる | ◎ |
+| StyleCop.Analyzers | Microsoftが提供する定番のスタイルチェッカー | ○ |
+| Roslynator | 500以上のアナライザーとリファクタリングを提供 | ○ |
+| ReSharper CLI | JetBrains製。高機能でCLIツールは無料 | ○ |
 
-`dotnet-format` +カスタムアナライザーの組み合わせは、**自分のプロジェクトに合ったルールを自由に定義できる** という点で最も柔軟です。
+`dotnet-format`とカスタムアナライザーの組み合わせは、自分のプロジェクトに合ったルールを自由に定義できるという点で最も柔軟です。
 
 ## カスタムアナライザーとは
 
-Roslynアナライザーは、C#コンパイラ（Roslyn）のAPIを使ってコードを解析し、診断メッセージを出力するコンポーネントです。
+RoslynアナライザーはC#コンパイラ（Roslyn）のAPIを使ってコードを解析し、診断メッセージを出力するコンポーネントです。
 アナライザーに加えて **CodeFix Provider** を実装すれば、`dotnet-format`で自動修正も可能になります。
 
 アナライザーが動作する流れは以下の通りです。
@@ -47,13 +48,13 @@ Unity開発では`[SerializeField]`の有無でフィールドの命名規則を
 といったルールはUnity公式が推奨しているものの、有名どころのフォーマッタでは対応していません。
 
 こうしたマイナーな規則にはカスタムアナライザーの出番です。
-筆者のリポジトリではこのようなルールを含む8つのルールを実装しています。詳細は[リポジトリ](https://github.com/void2610/unity-analyzers)を参照してください。
+筆者のリポジトリではこのようなルールを含む10個のルールを実装しています。詳細は[リポジトリ](https://github.com/void2610/unity-coding-standards)を参照してください。
 
 ## AIでアナライザーを作る
 
 Roslyn APIは構造化されたパターンが多く、AIが得意な領域です。
 テストコードもセットで用意する必要があるため、AI生成コードの品質も担保しやすいです。
-筆者のリポジトリの8つのルールも、全てClaudeCodeが実装しました。
+筆者のリポジトリの10個のルールも全てClaude Codeが実装しました。
 
 ## カスタムアナライザーの作成手順
 
@@ -71,7 +72,7 @@ MyAnalyzers/
 └── nuget/                # NuGet パッケージ出力先
 ```
 
-ポイント:
+ポイントは次の3つです。
 
 - ターゲットフレームワークは`netstandard2.0`（Roslynアナライザーの要件）
 - `Microsoft.CodeAnalysis.CSharp`パッケージを参照
@@ -102,10 +103,11 @@ dotnet pack MyAnalyzers/MyAnalyzers.csproj -c Release -o ./nuget
 dotnet format Assembly-CSharp.csproj
 ```
 
-活用例:
-- **AI生成コードをフォーマットする**: AIのルールに`dotnet format`の実行を組み込む
-- **CIで自動チェック**: GitHub Actions等で`dotnet format --verify-no-changes`を実行し、規約違反のあるPRを検出する
-- **エディタの保存時アクション**: 保存のたびにフォーマットを実行して常に規約に揃える
+活用例は次のとおりです。
+
+- AI生成コードをフォーマットする: AIのルールに`dotnet format`の実行を組み込む
+- CIで自動チェック: GitHub Actions等で`dotnet format --verify-no-changes`を実行し、規約違反のあるPRを検出する
+- エディタの保存時アクション: 保存のたびにフォーマットを実行して常に規約に揃える
 
 ## アナライザーの実装例
 
@@ -158,16 +160,16 @@ public class MyCodeFix : CodeFixProvider
 
 ## まとめ
 
-- カスタムアナライザーで **プロジェクト専用のルール** を定義できる
-- CodeFix Providerで`dotnet-format`による **自動修正** が可能
-- AIのルールやCIに組み込んで **コード品質を継続的に維持** できる
-- **AIの得意分野** なので、Roslyn APIの深い知識がなくても始められる
+- カスタムアナライザーでプロジェクト専用のルールを定義できる
+- CodeFix Providerで`dotnet-format`による自動修正が可能
+- AIのルールやCIに組み込んでコード品質を継続的に維持できる
+- AIの得意分野なので、Roslyn APIの深い知識がなくても始められる
 
-カスタムアナライザーは一度作ってしまえば、チーム全体のコード品質を継続的に維持するための強力なツールになります。ぜひ[リポジトリ](https://github.com/void2610/unity-analyzers)を参考に、自分のプロジェクトに合ったアナライザーをAIと一緒に作ってみてください。
+カスタムアナライザーは一度作ってしまえば、チーム全体のコード品質を継続的に維持するための強力なツールになります。ぜひ[リポジトリ](https://github.com/void2610/unity-coding-standards)を参考に、自分のプロジェクトに合ったアナライザーをAIと一緒に作ってみてください。
 
 ## 宣伝
 
-今回紹介した内容は、以下のゲーム開発にも活用しています。
+今回紹介した内容は以下のゲーム開発にも活用しています。
 よければウィッシュリストに追加していただけると嬉しいです！
 
 ### VOID RED
